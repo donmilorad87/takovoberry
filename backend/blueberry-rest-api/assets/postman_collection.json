@@ -1,0 +1,1335 @@
+{
+  "info": {
+    "name": "Blueberry REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:9080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": "demo"
+    },
+    {
+      "key": "password",
+      "value": "secret"
+    },
+    {
+      "key": "plantation_id",
+      "value": "1"
+    },
+    {
+      "key": "todo_id",
+      "value": "1"
+    },
+    {
+      "key": "visit_id",
+      "value": "1"
+    },
+    {
+      "key": "infrastructure_id",
+      "value": "1"
+    },
+    {
+      "key": "transaction_id",
+      "value": "1"
+    },
+    {
+      "key": "water_analysis_id",
+      "value": "1"
+    },
+    {
+      "key": "soil_analysis_id",
+      "value": "1"
+    },
+    {
+      "key": "sap_analysis_id",
+      "value": "1"
+    },
+    {
+      "key": "media_filename",
+      "value": ""
+    },
+    {
+      "key": "email_to",
+      "value": "farmer@example.com"
+    },
+    {
+      "key": "email_name",
+      "value": "Recipient Name"
+    },
+    {
+      "key": "email_subject",
+      "value": "TakovoBerry Report"
+    },
+    {
+      "key": "email_body",
+      "value": "We prepared this report for you. Please review the attachment."
+    },
+    {
+      "key": "language",
+      "value": "en"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set('token', data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plantations",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"North Field\",\n  \"todo_list\": [1,2]\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"North Field Updated\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Todos",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/todos"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Irrigate\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/todos"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/todos/{{todo_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Irrigate Updated\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/todos/{{todo_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/todos/{{todo_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Visits",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/visits"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-20\",\n  \"phenophase\": \"Bud break\",\n  \"todo\": [],\n  \"note\": \"OK\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/visits"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/visits/{{visit_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Updated\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/visits/{{visit_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/visits/{{visit_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Infrastructure",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/infrastructure"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Drip line\",\n  \"quantity\": 100\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/infrastructure"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/infrastructure/{{infrastructure_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 120\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/infrastructure/{{infrastructure_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/infrastructure/{{infrastructure_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/transactions"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-10\",\n  \"value\": 120.5,\n  \"description\": \"Fertilizer\",\n  \"paid\": true\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/transactions"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/transactions/{{transaction_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paid\": false\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/transactions/{{transaction_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/transactions/{{transaction_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Water analyses",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/water-analyses"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/water.pdf\",\n  \"date\": \"2026-01-05\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/water-analyses"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/water-analyses/{{water_analysis_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-06\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/water-analyses/{{water_analysis_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/water-analyses/{{water_analysis_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Soil analyses",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/soil-analyses"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/soil.pdf\",\n  \"date\": \"2026-01-03\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/soil-analyses"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/soil-analyses/{{soil_analysis_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-04\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/soil-analyses/{{soil_analysis_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/soil-analyses/{{soil_analysis_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sap analyses",
+      "item": [
+        {
+          "name": "List",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/sap-analyses"
+          }
+        },
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/sap.pdf\",\n  \"date\": \"2026-01-02\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/sap-analyses"
+          }
+        },
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/sap-analyses/{{sap_analysis_id}}"
+          }
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-01-05\"\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/sap-analyses/{{sap_analysis_id}}"
+          }
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/sap-analyses/{{sap_analysis_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Timeline",
+      "item": [
+        {
+          "name": "Get",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "url": "{{base_url}}/wp-json/blueberry/v1/plantations/{{plantation_id}}/timeline"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Media",
+      "item": [
+        {
+          "name": "Upload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/media"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Email Reports",
+      "item": [
+        {
+          "name": "Send visits report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{email_to}}\",\n  \"name\": \"{{email_name}}\",\n  \"subject\": \"{{email_subject}}\",\n  \"body\": \"{{email_body}}\",\n  \"plantation_id\": {{plantation_id}},\n  \"plantation_name\": \"North Field\",\n  \"visits\": [\n    {\n      \"id\": {{visit_id}},\n      \"date\": \"2026-01-20\",\n      \"phenophase\": \"Bud break\",\n      \"note\": \"Healthy\",\n      \"image\": \"https://example.com/photo.jpg\",\n      \"todo\": []\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/emails/visits"
+          }
+        },
+        {
+          "name": "Send infrastructure report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{email_to}}\",\n  \"name\": \"{{email_name}}\",\n  \"subject\": \"{{email_subject}}\",\n  \"body\": \"{{email_body}}\",\n  \"plantation_id\": {{plantation_id}},\n  \"plantation_name\": \"North Field\",\n  \"items\": [\n    {\n      \"name\": \"Drip line\",\n      \"quantity\": 100,\n      \"image\": \"https://example.com/item.jpg\"\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/emails/infrastructure"
+          }
+        },
+        {
+          "name": "Send analyses report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{email_to}}\",\n  \"name\": \"{{email_name}}\",\n  \"subject\": \"{{email_subject}}\",\n  \"body\": \"{{email_body}}\",\n  \"plantation_id\": {{plantation_id}},\n  \"plantation_name\": \"North Field\",\n  \"analyses\": [\n    {\n      \"type\": \"water\",\n      \"date\": \"2026-01-05\",\n      \"url\": \"https://example.com/water.pdf\"\n    },\n    {\n      \"type\": \"soil\",\n      \"date\": \"2026-01-03\",\n      \"url\": \"https://example.com/soil.pdf\"\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/emails/analyses"
+          }
+        },
+        {
+          "name": "Send timeline report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{language}}"
+              },
+              {
+                "key": "Language",
+                "value": "{{language}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": \"{{email_to}}\",\n  \"name\": \"{{email_name}}\",\n  \"subject\": \"{{email_subject}}\",\n  \"body\": \"{{email_body}}\",\n  \"plantation_id\": {{plantation_id}},\n  \"plantation_name\": \"North Field\",\n  \"events\": [\n    {\n      \"type\": \"visit\",\n      \"id\": {{visit_id}},\n      \"date\": \"2026-01-20\",\n      \"payload\": {\n        \"phenophase\": \"Bud break\",\n        \"note\": \"Healthy\",\n        \"todo\": []\n      }\n    },\n    {\n      \"type\": \"water_analysis\",\n      \"id\": {{water_analysis_id}},\n      \"date\": \"2026-01-05\",\n      \"payload\": {\n        \"url\": \"https://example.com/water.pdf\"\n      }\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/wp-json/blueberry/v1/emails/timeline"
+          }
+        }
+      ]
+    }
+  ]
+}

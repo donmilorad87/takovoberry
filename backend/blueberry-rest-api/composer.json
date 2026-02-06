@@ -1,0 +1,27 @@
+{
+  "name": "takovoberry/blueberry-rest-api",
+  "description": "Headless REST API plugin for TakovoBerry plantation management",
+  "type": "wordpress-plugin",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.0",
+    "mpdf/mpdf": "^8.2",
+    "setasign/fpdi": "^2.6",
+    "dbout/wp-orm": "^4.3.1"
+  },
+  "require-dev": {
+    "brain/monkey": "^2.6",
+    "mockery/mockery": "^1.6",
+    "phpunit/phpunit": "^9.6"
+  },
+  "autoload": {
+    "psr-4": {
+      "Blueberry\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Blueberry\\Tests\\": "tests/"
+    }
+  }
+}

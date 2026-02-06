@@ -1,0 +1,6 @@
+# Local env files
+.env
+
+# Composer artifacts
+backend/blueberry-rest-api/vendor/
+backend/blueberry-rest-api/composer.lock

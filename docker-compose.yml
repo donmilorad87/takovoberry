@@ -1,0 +1,85 @@
+services:
+  db:
+    image: mysql:latest
+    container_name: blueberry_db
+    restart: unless-stopped
+    # Database credentials are loaded from the root .env file.
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  wordpress:
+    build:
+      context: ./docker/wordpress
+    image: takovoberry-wordpress
+    container_name: blueberry_wordpress
+    restart: unless-stopped
+    depends_on:
+      - db
+    # WordPress connects to the db service and loads plugin code via volume mount.
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
+      WORDPRESS_DB_USER: ${MYSQL_USER}
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+      WORDPRESS_CONFIG_EXTRA: |
+        define('JWT_AUTH_CORS_ENABLE', true);
+    volumes:
+      - ./backend/blueberry-rest-api:/var/www/html/wp-content/plugins/blueberry-rest-api
+      - wp_data:/var/www/html
+    expose:
+      - "9000"
+
+  nginx:
+    image: nginx:latest
+    container_name: blueberry_nginx
+    restart: unless-stopped
+    depends_on:
+      - wordpress
+    # Nginx proxies to WordPress (PHP-FPM) and serves HTTPS locally.
+    ports:
+      - "9080:80"
+      - "9443:443"
+    volumes:
+      - wp_data:/var/www/html
+      - ./backend/blueberry-rest-api:/var/www/html/wp-content/plugins/blueberry-rest-api:ro
+      - ./docker/nginx/wordpress.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+
+  phpmyadmin:
+    build:
+      context: ./docker/phpmyadmin
+    image: takovoberry-phpmyadmin
+    container_name: blueberry_phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      - db
+    # Optional DB UI available on port 9081.
+    ports:
+      - "9081:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: ${MYSQL_USER}
+      PMA_PASSWORD: ${MYSQL_PASSWORD}
+      PMA_ABSOLUTE_URI: ${PMA_ABSOLUTE_URI}
+
+
+  flutter:
+    build:
+      context: ./docker/flutter
+    container_name: blueberry_flutter
+    working_dir: /workspace
+    volumes:
+      - ./frontend:/workspace
+    # Keep the container idle so you can exec into it for flutter commands.
+    command: ["sleep", "infinity"]
+
+volumes:
+  db_data:
+  wp_data:
