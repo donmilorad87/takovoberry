@@ -17,4 +17,10 @@ if [ ! -f "$WP_CONFIG" ]; then
   fi
 fi
 
+# Pin home/site URL to $WP_HOME (read at runtime) so WP doesn't redirect to the URL stored in the DB.
+# Runs on existing volumes too, since the block above only fires on first boot.
+if ! grep -q "WP_HOME" "$WP_CONFIG"; then
+  sed -i "/That's all, stop editing/i if (getenv('WP_HOME')) { define('WP_HOME', getenv('WP_HOME')); define('WP_SITEURL', getenv('WP_HOME')); }" "$WP_CONFIG"
+fi
+
 exec "$@"

@@ -3,4 +3,9 @@
 
 # Composer artifacts
 backend/blueberry-rest-api/vendor/
-backend/blueberry-rest-api/composer.lock
+
+# CI/CD build output
+release/
+release.tar.gz
+rsync.log
+*.ci.log

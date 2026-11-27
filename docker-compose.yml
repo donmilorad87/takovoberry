@@ -10,7 +10,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     ports:
-      - "3307:3306"
+      - "127.0.0.9:3307:3306"
     volumes:
       - db_data:/var/lib/mysql
 
@@ -28,6 +28,8 @@ services:
       WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
       WORDPRESS_DB_USER: ${MYSQL_USER}
       WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
+      # Public URL: https://takovoberry.local locally, https://takovoberry.blazingsun.space in prod.
+      WP_HOME: ${WP_HOME}
       WORDPRESS_CONFIG_EXTRA: |
         define('JWT_AUTH_CORS_ENABLE', true);
     volumes:

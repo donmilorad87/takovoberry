@@ -1,0 +1,233 @@
+name: CI/CD
+
+# Pull request into master, push or merge to master  → tests only (PHP checks + unit tests, WordPress integration). Never deploys.
+# Push a release tag vX.Y.Z                          → the same tests, then 🏷️ Release check, 📦 bundle, 🚀 Deploy
+#   (WordPress core + the Blueberry plugin over SSH: only changed files are sent; maintenance page while it runs).
+#   Release check: tag == "v" + the plugin's "Version:" header, higher than every earlier release, commit already on master.
+# A merged pull request IS a push to master, so "push to master" covers both "pushed" and "PR merged".
+# Manual run (Actions → Run workflow): on a branch = tests only; on a tag = tests + redeploy of that release.
+run-name: >-
+  ${{ startsWith(github.ref, 'refs/tags/')
+      && format('🚀 Release {0}', github.ref_name)
+      || github.event_name == 'pull_request'
+      && format('🔎 PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+      || github.event_name == 'workflow_dispatch'
+      && format('🔁 Manual checks on {0} by {1}', github.ref_name, github.actor)
+      || format('✅ {0}: {1}', github.ref_name, github.event.head_commit.message) }}
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  # Cancel superseded PR runs; never cancel a running deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # implies `-eo pipefail`, so `cmd | tee log` still fails when cmd fails
+
+env:
+  PHP_VERSION: "8.5"
+  PLUGIN_DIR: backend/blueberry-rest-api
+  FORCE_COLOR: 1
+
+jobs:
+  php:
+    name: 🐘 PHP checks + unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mysqli, gd, mbstring, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json / composer.lock
+        id: composer
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: composer validate --no-check-publish | tee ../../composer.ci.log
+
+      - name: Install dependencies
+        id: install
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: composer install --no-interaction --no-progress
+
+      - name: php -l (syntax)
+        id: syntax
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          find "$PLUGIN_DIR" -name '*.php' -not -path '*/vendor/*' -print0 \
+            | xargs -0 -n 1 php -l > php-syntax.full.log 2>&1 || status=$?
+          grep -v '^No syntax errors' php-syntax.full.log > php-syntax.ci.log || true # only the errors
+          echo "$(grep -c '^No syntax errors' php-syntax.full.log) files without syntax errors" >> php-syntax.ci.log
+          cat php-syntax.ci.log
+          exit "$status"
+
+      - name: PHPUnit
+        id: unit
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: vendor/bin/phpunit --colors=never | tee ../../php-unit.ci.log
+
+      - name: Release-rules tests (check-release.sh)
+        id: release-rules
+        if: ${{ !cancelled() }}
+        run: tests/ci/check-release.test.sh | tee release-rules.ci.log
+
+      - name: Release-bundle tests (build-release.sh)
+        id: bundle-rules
+        if: ${{ !cancelled() }}
+        run: tests/ci/build-release.test.sh | tee bundle-rules.ci.log
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🐘 PHP checks + unit tests (PHP $(php -r 'echo PHP_VERSION;'))" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "composer validate" "${{ steps.composer.outcome }}" composer.ci.log
+          scripts/ci/summary.sh "php -l" "${{ steps.syntax.outcome }}" php-syntax.ci.log
+          scripts/ci/summary.sh "PHPUnit" "${{ steps.unit.outcome }}" php-unit.ci.log
+          scripts/ci/summary.sh "Release rules" "${{ steps.release-rules.outcome }}" release-rules.ci.log
+          scripts/ci/summary.sh "Release bundle" "${{ steps.bundle-rules.outcome }}" bundle-rules.ci.log
+
+  integration:
+    name: 🔗 WordPress integration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Install plugin dependencies (mounted into the WordPress container)
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: composer install --no-interaction --no-progress
+
+      - name: Validate docker-compose.yml
+        id: compose
+        run: |
+          cp .env.example .env
+          docker compose config --quiet && echo "docker-compose.yml is valid" | tee compose.ci.log
+          rm .env
+
+      # The same stack as local development (MySQL, WordPress PHP-FPM 8.5, nginx), with throwaway volumes.
+      - name: Install WordPress, activate the plugin, run the REST API test
+        id: integration
+        run: scripts/ci/integration-test.sh | tee integration.ci.log
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🔗 WordPress integration (Docker stack: MySQL, WordPress, nginx)" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "docker-compose.yml" "${{ steps.compose.outcome }}" compose.ci.log
+          scripts/ci/summary.sh "Install + REST API test (login → CRUD → timeline)" "${{ steps.integration.outcome }}" integration.ci.log
+
+  release:
+    name: 🏷️ Release check
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all tags and master, to compare versions and write release notes
+
+      - name: Validate tag (version bump, on master)
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          MAIN_BRANCH_REF: origin/master
+        run: scripts/ci/check-release.sh
+
+  bundle:
+    name: 📦 Release bundle
+    needs: [php, integration, release]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Build release bundle (plugin + composer install --no-dev)
+        run: |
+          scripts/build-release.sh
+          tar -czf release.tar.gz release
+          echo "## 📦 Release bundle: $(find release -type f | wc -l) files, $(du -sh release.tar.gz | cut -f1) compressed" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: 🚀 Deploy to takovoberry.blazingsun.space
+    needs: [bundle]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: https://takovoberry.blazingsun.space/wp-admin/
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: What is being deployed
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          line="Deploying $RELEASE_TAG (commit ${GITHUB_SHA:0:7}, by @$ACTOR)"
+          echo "$line"
+          echo "## 🚀 $line" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+
+      - name: Unpack release bundle
+        run: tar -xzf release.tar.gz
+
+      - name: Deploy over SSH (maintenance → core update → rsync plugin → DB upgrade → live → smoke test)
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DB_NAME: ${{ vars.DB_NAME }}
+          DB_USER: ${{ vars.DB_USER }}
+          DB_HOST: ${{ vars.DB_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          # Only used by the first deploy (WordPress install); harmless afterwards.
+          WP_ADMIN_USER: ${{ secrets.WP_ADMIN_USER }}
+          WP_ADMIN_PASSWORD: ${{ secrets.WP_ADMIN_PASSWORD }}
+          WP_ADMIN_EMAIL: ${{ secrets.WP_ADMIN_EMAIL }}
+        run: |
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          chmod 600 "$key"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          SSH_KEY_FILE="$key" scripts/deploy.sh
