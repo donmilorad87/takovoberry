@@ -252,7 +252,7 @@ ssh -i ~/.ssh/takovoberry_deploy -p 65002 u383076216@46.202.158.29 'echo ok'
 
 **github.com/donmilorad87/takovoberry → Settings → Secrets and variables → Actions**
 
-Variables (tab **Variables**, visible in logs — nothing secret here):
+Variables (tab **Variables**, visible in logs — nothing secret here). Use **Actions** → Variables/Secrets: values saved under **Agents**, **Codespaces** or **Dependabot** are invisible to this workflow, and the deploy stops with `SSH_HOST: missing`.
 
 | Name | Value |
 |---|---|
@@ -384,7 +384,7 @@ Then watch **Actions → 🚀 Release v1.1.0**. The run summary shows the releas
 |---|---|---|
 | 1 | Check the server | WP-CLI must exist; WordPress core is downloaded if the folder has none (first deploy) |
 | 2 | **DB credentials** | Tested with a real connection **before** anything is written. Then `wp-config.php` is created (first deploy) or its `DB_NAME/DB_USER/DB_PASSWORD/DB_HOST` are re-synced from GitHub (salts never change) |
-| 3 | Installed? | Stops with "Database unreachable" if the DB cannot be reached — it never reinstalls over a bad password |
+| 3 | Installed? | `wp core is-installed` — only asked after step 2 proved the credentials, so a bad password can never trigger a reinstall |
 | 4 | **Maintenance on** | `wp maintenance-mode activate`: visitors and the app get HTTP 503 "Briefly unavailable for scheduled maintenance" |
 | 5 | WordPress core | `wp core update` to the latest WordPress release (first deploy: `wp core install` instead) |
 | 6 | **Upload only what changed** | `rsync --checksum --delete` of `wp-content/plugins/blueberry-rest-api/` only: new/changed files are sent, files removed from the plugin are deleted. Uploads, themes and other plugins are never touched |
@@ -411,9 +411,16 @@ git tag -d v1.1.0                               # …delete it locally, fix, tag
 ## 9. Database: WordPress and the plugin tables
 
 - **Plugin tables** (`wp_blueberry_*`) are defined in `backend/blueberry-rest-api/src/Database/Schema.php` and applied with WordPress's `dbDelta()`, which **creates missing tables and adds missing columns/indexes** but never drops or renames anything. Every deploy runs it, so a new column in `Schema.php` reaches production with the next release.
-- **Removing or renaming** a column needs SQL by hand (and a backup first, [section 12](#12-backups-and-restore)): `wp db query "ALTER TABLE wp_blueberry_… DROP COLUMN …"`.
-- **dbDelta's format is strict**: one column per line, two spaces between `PRIMARY KEY` and its column, `KEY` not `INDEX`. A wrongly formatted line is silently skipped — check after a release with `wp db query "DESCRIBE wp_blueberry_<table>"`.
+- **Removing or renaming** a column needs SQL by hand (and a backup first, [section 12](#12-backups-and-restore)), with the `sql` helper below: `sql -e "ALTER TABLE wp_blueberry_… DROP COLUMN …"`.
+- **dbDelta's format is strict**: one column per line, two spaces between `PRIMARY KEY` and its column, `KEY` not `INDEX`. A wrongly formatted line is silently skipped — check after a release with `sql -e "DESCRIBE wp_blueberry_<table>"`.
 - **WordPress's own tables** are upgraded by `wp core update-db` on every deploy (after `wp core update`).
+
+**SQL on the server.** Hostinger disables PHP's `proc_open()`, so the WP-CLI commands that launch the MySQL client — `wp db query`, `wp db export`, `wp db import`, `wp db cli` — fail with *"Cannot do 'Process::run'"*. Call `mysql` / `mysqldump` directly instead, with the credentials read from `wp-config.php`. In an SSH session in the WordPress folder:
+
+```bash
+sql() { MYSQL_PWD="$(wp config get DB_PASSWORD)" mysql -u "$(wp config get DB_USER)" "$(wp config get DB_NAME)" "$@"; }
+sql -e "SHOW TABLES"                       # then any query: sql -e "SELECT …"
+```
 - Plugin settings (JWT secret, SMTP, …) live in the database, set in **Blueberry → Configurations**, never in git.
 
 ---
@@ -461,7 +468,7 @@ Hostinger keeps automatic daily backups (hPanel → Files → Backups). Take you
 ```bash
 # database → a file on your machine
 ssh -p 65002 -i ~/.ssh/takovoberry_deploy u383076216@46.202.158.29 \
-  'cd domains/blazingsun.space/public_html/takovoberry && wp db export - --quiet' > takovoberry-$(date +%F).sql
+  'cd domains/blazingsun.space/public_html/takovoberry && MYSQL_PWD="$(wp config get DB_PASSWORD)" mysqldump --single-transaction -u "$(wp config get DB_USER)" "$(wp config get DB_NAME)"' > takovoberry-$(date +%F).sql
 
 # uploads → a file on your machine
 ssh -p 65002 -i ~/.ssh/takovoberry_deploy u383076216@46.202.158.29 \
@@ -472,7 +479,7 @@ Restore the database:
 
 ```bash
 ssh -p 65002 -i ~/.ssh/takovoberry_deploy u383076216@46.202.158.29 \
-  'cd domains/blazingsun.space/public_html/takovoberry && wp maintenance-mode activate && wp db import - && wp maintenance-mode deactivate' < takovoberry-2026-11-27.sql
+  'cd domains/blazingsun.space/public_html/takovoberry && wp maintenance-mode activate && MYSQL_PWD="$(wp config get DB_PASSWORD)" mysql -u "$(wp config get DB_USER)" "$(wp config get DB_NAME)" && wp maintenance-mode deactivate' < takovoberry-2026-11-27.sql
 ```
 
 ---
@@ -513,6 +520,7 @@ In GitHub: every job writes a **Summary** (test output, release notes, files dep
 | Deploy: `Permission denied (publickey)` | Public key not on the server, or `SSH_PRIVATE_KEY` incomplete (must include the BEGIN/END lines) |
 | Deploy: `Host key verification failed` | The server's SSH key changed. Compare with hPanel → SSH Access fingerprints and update `deploy/known_hosts` |
 | Deploy: `SSH_HOST: missing` (or another name) | A GitHub variable/secret is not set or misspelled ([6.2](#62-github-variables-and-secrets)) |
+| `wp db …`: `Cannot do 'Process::run': … proc_open() … disabled` | Hostinger blocks it; use `mysql`/`mysqldump` directly ([section 9](#9-database-wordpress-and-the-plugin-tables)) |
 | Deploy: `Cannot connect with the DB_* settings` | `DB_NAME` / `DB_USER` / `DB_HOST` / `DB_PASSWORD` do not match hPanel → Databases. Nothing on the server was changed |
 | Deploy: `WP_ADMIN_USER: missing (needed to install WordPress)` | First deploy without the `WP_ADMIN_*` secrets ([6.2](#62-github-variables-and-secrets)) |
 | Release check: `package.json at this tag says …` | Tag and version differ: use `npm version …` to create the tag |

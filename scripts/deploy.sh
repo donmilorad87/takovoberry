@@ -2,7 +2,7 @@
 # Deploys WordPress + the Blueberry REST API plugin (bundle from scripts/build-release.sh) to production over SSH:
 #   1. checks the server (WP-CLI present); downloads WordPress core if the folder has none yet
 #   2. wp-config.php: created on first deploy (fresh salts), DB credentials re-synced from GitHub secrets every deploy
-#   3. is WordPress installed? (stops if the database can't be reached — never reinstalls over a bad password)
+#   3. is WordPress installed? (only after step 2 proved the DB credentials — never reinstalls over a bad password)
 #   4. installed: maintenance mode on + core update to the latest release
 #      first deploy: wp core install (admin from secrets) + pretty permalinks (.htaccess)
 #   5. rsync of the plugin: only changed files are sent, files removed from the plugin are deleted
@@ -84,15 +84,11 @@ PHP
 	fi
 "
 
-state=$(remote "
-	if $wp core is-installed > /dev/null 2>&1; then echo installed
-	elif $wp db query 'SELECT 1' > /dev/null 2>&1; then echo not-installed
-	else echo db-unreachable; fi
-" | tail -n 1) # last line only: PHP notices from WP-CLI must not change the answer
+# The DB connection was proven just above (the step stops otherwise), so "not installed" really means no WordPress tables.
+# (Not `wp db query`: the host disables proc_open, so WP-CLI cannot run the mysql client.)
+state=$(remote "$wp core is-installed > /dev/null 2>&1 && echo installed || echo not-installed" \
+	| tail -n 1) # last line only: PHP notices from WP-CLI must not change the answer
 echo "  WordPress on the server: $state"
-# Never run a fresh install just because the database could not be reached.
-[[ "$state" != db-unreachable ]] \
-	|| { echo "::error title=Database unreachable::Check the DB_NAME / DB_USER / DB_PASSWORD / DB_HOST settings against hPanel → Databases" >&2; exit 1; }
 if [[ "$state" == not-installed ]]; then
 	: "${WP_ADMIN_USER:?missing (needed to install WordPress)}" "${WP_ADMIN_PASSWORD:?missing}" "${WP_ADMIN_EMAIL:?missing}"
 fi
