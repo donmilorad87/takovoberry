@@ -3,7 +3,8 @@ name: CI/CD
 # Pull request into master, push or merge to master  → tests only (PHP checks + unit tests, WordPress integration). Never deploys.
 # Push a release tag vX.Y.Z                          → the same tests, then 🏷️ Release check, 📦 bundle, 🚀 Deploy
 #   (WordPress core + the Blueberry plugin over SSH: only changed files are sent; maintenance page while it runs).
-#   Release check: tag == "v" + the plugin's "Version:" header, higher than every earlier release, commit already on master.
+#   Release check: tag == "v" + package.json version (== the plugin's "Version:" header), higher than every earlier
+#   release, commit already on master. `npm version patch|minor|major` bumps both and creates the tag.
 # A merged pull request IS a push to master, so "push to master" covers both "pushed" and "PR merged".
 # Manual run (Actions → Run workflow): on a branch = tests only; on a tag = tests + redeploy of that release.
 run-name: >-
@@ -88,6 +89,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: tests/ci/check-release.test.sh | tee release-rules.ci.log
 
+      - name: npm version tests (bumps package.json + plugin header, tags)
+        id: npm-version
+        if: ${{ !cancelled() }}
+        run: tests/ci/npm-version.test.sh | tee npm-version.ci.log
+
       - name: Release-bundle tests (build-release.sh)
         id: bundle-rules
         if: ${{ !cancelled() }}
@@ -101,6 +107,7 @@ jobs:
           scripts/ci/summary.sh "php -l" "${{ steps.syntax.outcome }}" php-syntax.ci.log
           scripts/ci/summary.sh "PHPUnit" "${{ steps.unit.outcome }}" php-unit.ci.log
           scripts/ci/summary.sh "Release rules" "${{ steps.release-rules.outcome }}" release-rules.ci.log
+          scripts/ci/summary.sh "npm version" "${{ steps.npm-version.outcome }}" npm-version.ci.log
           scripts/ci/summary.sh "Release bundle" "${{ steps.bundle-rules.outcome }}" bundle-rules.ci.log
 
   integration:

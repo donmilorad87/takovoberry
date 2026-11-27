@@ -42,13 +42,14 @@ cd domains/blazingsun.space/public_html/takovoberry      # the WordPress folder 
 
 ```
 backend/blueberry-rest-api/     the WordPress plugin — the whole backend (REST controllers, models, schema, admin pages)
-  ├── blueberry-rest-api.php    plugin entry point; its "Version:" header IS the release version
+  ├── blueberry-rest-api.php    plugin entry point; its "Version:" header is kept equal to package.json
   ├── src/                      Admin/, Database/Schema.php, Models/, Rest/, Support/
   ├── tests/                    PHPUnit unit tests + tests/integration/wordpress_container_test.sh
   └── composer.json / .lock     PHP dependencies — composer.lock IS committed (CI and deploys install exactly it); vendor/ never is
 frontend/                       Flutter app
 e2e/                            Playwright tests for the Flutter web build (run by hand, see 3.4)
 docker/ + docker-compose.yml    local stack: MySQL, WordPress (PHP-FPM 8.5), nginx, phpMyAdmin, Flutter toolchain
+package.json                    the release version (`npm version patch|minor|major`); no dependencies
 .github/workflows/ci-cd.yml     the CI/CD pipeline
 scripts/build-release.sh        builds the deployable plugin bundle
 scripts/deploy.sh               deploys WordPress + the plugin over SSH
@@ -150,6 +151,7 @@ Against your running local stack instead: `CURL_CA_BUNDLE=docker/nginx/certs/loc
 
 ```bash
 tests/ci/check-release.test.sh   # the release rules (section 8)
+tests/ci/npm-version.test.sh     # npm version bumps package.json + plugin header and makes an accepted tag
 tests/ci/build-release.test.sh   # the deploy bundle holds exactly what production needs
 ```
 
@@ -215,9 +217,9 @@ A merged pull request *is* a push to `master`, so "push to master" covers both.
 
 | Job | Runs on | Steps | Shown in the run summary |
 |---|---|---|---|
-| 🐘 **PHP checks + unit tests** | everything | `composer validate`, `composer install`, `php -l` on every plugin file, **PHPUnit**, tests of the release rules and of the bundle builder | ✅/❌ per step, with output |
+| 🐘 **PHP checks + unit tests** | everything | `composer validate`, `composer install`, `php -l` on every plugin file, **PHPUnit**, tests of the release rules, of `npm version` and of the bundle builder | ✅/❌ per step, with output |
 | 🔗 **WordPress integration** | everything | Validates `docker-compose.yml`, starts the real stack (MySQL, WordPress PHP-FPM 8.5, nginx), installs WordPress, activates the plugin, runs the REST test over HTTPS | ✅/❌ with output |
-| 🏷️ **Release check** | tags only | `scripts/ci/check-release.sh`: tag is `vX.Y.Z`, equals the plugin's `Version:` header, is higher than every earlier release, and its commit is on `master` | Release notes (commits since the previous tag), or why the tag was rejected |
+| 🏷️ **Release check** | tags only | `scripts/ci/check-release.sh`: tag is `vX.Y.Z`, equals `package.json` and the plugin's `Version:` header, is higher than every earlier release, and its commit is on `master` | Release notes (commits since the previous tag), or why the tag was rejected |
 | 📦 **Release bundle** | tags only | `scripts/build-release.sh`: the plugin's git-tracked files (no tests) + `composer install --no-dev` from the committed `composer.lock` | File count and size |
 | 🚀 **Deploy** | tags only | See [What the deploy does](#what-the-deploy-does) | WordPress version, files sent/deleted, smoke-test result |
 
@@ -284,7 +286,7 @@ The server's SSH host keys are pinned in `deploy/known_hosts`: the deploy refuse
 
 ```bash
 git push origin master                 # the pipeline files must be on master; wait for the green ✅ run
-# bump the plugin version (section 8), e.g. 0.1.0 → 1.0.0, commit, tag, push the tag
+npm version major && git push origin master --follow-tags   # 0.1.0 → 1.0.0 (section 8)
 ```
 
 The first deploy sees an empty folder and:
@@ -326,27 +328,51 @@ git push -u origin feature/new-report     # then open a PR into master on GitHub
 
 ## 8. Releasing a new version (a new deploy)
 
-The release version is the **`Version:` header of `backend/blueberry-rest-api/blueberry-rest-api.php`**. A tag deploys only if:
+The release version lives in **`package.json`** (`"version"`) and is copied into the plugin's **`Version:` header** (`backend/blueberry-rest-api/blueberry-rest-api.php`) so WordPress shows it too. A tag deploys only if:
 
 | Rule | Example of a rejected tag |
 |---|---|
 | The tag must look like `vX.Y.Z` | `v1.0`, `1.0.0`, `v1.0.0-beta` |
-| It must equal the plugin's `Version:` header at that commit, so the version was bumped | `v1.1.0` while the header still says `1.0.0` |
+| It must equal the `package.json` version at that commit, so the version was bumped | `v1.1.0` while `package.json` still says `1.0.0` |
+| The plugin's `Version:` header must say the same | `package.json` bumped by hand, header forgotten |
 | It must be higher than every earlier release | `v1.0.4` after `v1.0.5` exists |
 | Its commit must already be on `master` | a tag on a feature branch |
 
-### Bump, commit, tag, push
+### Recommended: one command bumps and tags
+
+Start on an up-to-date `master` with all your changes merged:
 
 ```bash
 git checkout master && git pull
+
+npm version patch          # 1.0.0 → 1.0.1  bug fixes
+npm version minor          # 1.0.1 → 1.1.0  new features
+npm version major          # 1.1.0 → 2.0.0  big/breaking API changes the Flutter app must follow
+# npm version edits package.json, copies the number into the plugin header (scripts/sync-plugin-version.mjs),
+# commits both as "1.1.0" and creates the tag v1.1.0
+
+git push origin master --follow-tags     # pushes the bump commit AND the tag
+```
+
+No `npm install` is needed: `package.json` has no dependencies, only the `version` hook. `npm version` refuses to run with uncommitted changes — commit or stash them first.
+
+This starts two runs: `✅ master: 1.1.0` (tests only) and `🚀 Release v1.1.0` (tests, release check, bundle, deploy).
+
+### Manual alternative
+
+Same result, step by step:
+
+```bash
 v=1.1.0
-sed -i "s/^ \* Version: .*/ * Version: $v/" backend/blueberry-rest-api/blueberry-rest-api.php
+npm pkg set version=$v && node scripts/sync-plugin-version.mjs   # or edit both files by hand
 git commit -am "$v"
 git tag "v$v"
 git push origin master "v$v"
 ```
 
-Pick the number with [semver](https://semver.org): `patch` for fixes (1.1.0 → 1.1.1), `minor` for new features (1.1.0 → 1.2.0), `major` for breaking API changes the Flutter app must follow (1.2.0 → 2.0.0).
+### First release
+
+`package.json` starts at `0.1.0`. For the first production deploy run `npm version major` (→ `1.0.0`) or `npm version patch` (→ `0.1.1`), then `git push origin master --follow-tags`.
 
 Then watch **Actions → 🚀 Release v1.1.0**. The run summary shows the release notes, the bundle size, the files sent and the smoke-test result.
 
@@ -458,7 +484,7 @@ The release check only allows versions **higher** than the last one, so a rollba
 ```bash
 git revert <bad-commit>        # or several; creates commits that undo the change
 git push origin master         # wait for green checks
-# bump the version (e.g. 1.1.0 → 1.1.1), commit, tag v1.1.1, push the tag (section 8)
+npm version patch && git push origin master --follow-tags
 ```
 
 If the bad release changed data, also restore the database backup ([section 12](#12-backups-and-restore)). WordPress core is always updated to the latest release; to undo a core update: `wp core update --version=<previous> --force` on the server.
@@ -489,7 +515,9 @@ In GitHub: every job writes a **Summary** (test output, release notes, files dep
 | Deploy: `SSH_HOST: missing` (or another name) | A GitHub variable/secret is not set or misspelled ([6.2](#62-github-variables-and-secrets)) |
 | Deploy: `Cannot connect with the DB_* settings` | `DB_NAME` / `DB_USER` / `DB_HOST` / `DB_PASSWORD` do not match hPanel → Databases. Nothing on the server was changed |
 | Deploy: `WP_ADMIN_USER: missing (needed to install WordPress)` | First deploy without the `WP_ADMIN_*` secrets ([6.2](#62-github-variables-and-secrets)) |
-| Release check: `the "Version:" header … says …` | Tag and plugin version differ: bump the header to the tag's version and tag that commit |
+| Release check: `package.json at this tag says …` | Tag and version differ: use `npm version …` to create the tag |
+| Release check: `the "Version:" header … says …` | `package.json` was bumped by hand without the plugin header: use `npm version`, or run `node scripts/sync-plugin-version.mjs` and commit |
+| `npm version`: `Git working directory not clean` | Commit or stash your changes first |
 | Release check: `must be higher than vX.Y.Z` | Bump the version; older versions cannot be deployed |
 | Release check: `not on master` | Merge into `master` first, then tag that commit |
 | API returns 503 "Briefly unavailable" | A deploy failed during maintenance ([section 10](#10-maintenance-mode-and-downtime)): fix and redeploy, or `wp maintenance-mode deactivate` |
@@ -508,6 +536,7 @@ In GitHub: every job writes a **Summary** (test output, release notes, files dep
 |---|---|
 | Pipeline | `.github/workflows/ci-cd.yml` |
 | Release rules | `scripts/ci/check-release.sh` (tests: `tests/ci/check-release.test.sh`) |
+| Version bump | `npm version …` → `scripts/sync-plugin-version.mjs` (tests: `tests/ci/npm-version.test.sh`) |
 | Bundle builder | `scripts/build-release.sh` (tests: `tests/ci/build-release.test.sh`) |
 | Deploy | `scripts/deploy.sh` — env: `SSH_HOST SSH_PORT SSH_USER DEPLOY_PATH SSH_KEY_FILE DB_NAME DB_USER DB_PASSWORD DB_HOST` (+ `WP_ADMIN_*` on first deploy; optional `SITE_URL WP_CLI RELEASE_DIR KNOWN_HOSTS_FILE`) |
 | CI integration test | `scripts/ci/integration-test.sh` |

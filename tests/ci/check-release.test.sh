@@ -10,10 +10,14 @@ failures=0
 
 git_quiet() { git -C "$repo" -c user.name=t -c user.email=t@t "$@" > /dev/null 2>&1; }
 plugin=backend/blueberry-rest-api/blueberry-rest-api.php
-commit_version() { # commit_version <version> — commit the plugin file with that "Version:" header on the current branch
+write_versions() { # write_versions <package.json version> [plugin header version]
 	mkdir -p "$repo/$(dirname "$plugin")"
-	printf '<?php\n/**\n * Plugin Name: x\n * Version: %s\n */\n' "$1" > "$repo/$plugin"
-	git_quiet add "$plugin"
+	printf '{ "name": "x", "version": "%s" }\n' "$1" > "$repo/package.json"
+	printf '<?php\n/**\n * Plugin Name: x\n * Version: %s\n */\n' "${2:-$1}" > "$repo/$plugin"
+}
+commit_version() { # commit_version <version> [plugin header version] — commit both files on the current branch
+	write_versions "$@"
+	git_quiet add package.json "$plugin"
 	git_quiet commit -m "version $1"
 }
 expect() { # expect <pass|fail> <description> <tag> [expected output fragment]
@@ -36,18 +40,21 @@ expect pass "redeploying the latest release is allowed"       v1.0.0  "(first re
 
 commit_version 1.0.1
 git_quiet tag v1.0.1
-git_quiet tag v1.0.2-not-bumped        # tag on a commit whose plugin header still says 1.0.1
+git_quiet tag v1.0.2-not-bumped        # tag on a commit whose package.json still says 1.0.1
 git_quiet tag v1.0.1-copy              # not vX.Y.Z, so never treated as a release
 expect fail "older release cannot be redeployed (no accidental rollback)" v1.0.0 "must be higher than v1.0.1"
-expect pass "bumped tag matching the plugin version is released"     v1.0.1  "(previous release: v1.0.0)"
-expect fail "tag must match the plugin version"              v1.0.2-not-bumped "vX.Y.Z"
+expect pass "bumped tag matching package.json is released"     v1.0.1  "(previous release: v1.0.0)"
+expect fail "tag must match package.json version"              v1.0.2-not-bumped "vX.Y.Z"
 expect fail "non-semver tag is rejected"                       v1.0    "vX.Y.Z"
 
-git_quiet tag v1.0.3                   # plugin header is 1.0.1 here
-expect fail "tag version differs from the plugin header"        v1.0.3  "Version:"
+git_quiet tag v1.0.3                   # package.json is 1.0.1 here
+expect fail "tag version differs from package.json"            v1.0.3  "package.json"
 
-commit_version 1.0.5
+commit_version 1.0.5 1.0.4            # package.json bumped, plugin header forgotten
 git_quiet tag v1.0.5
+expect fail "plugin Version: header must match package.json"  v1.0.5  "Version:"
+commit_version 1.0.5
+git_quiet tag -f v1.0.5
 commit_version 1.0.4                   # going backwards
 git_quiet tag v1.0.4
 expect fail "version lower than the latest release is rejected" v1.0.4 "must be higher than v1.0.5"

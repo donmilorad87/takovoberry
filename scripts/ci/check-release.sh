@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Decides whether a pushed tag may be deployed. A release tag must:
 #   1. look like vMAJOR.MINOR.PATCH (e.g. v1.2.3)
-#   2. equal "v" + the "Version:" header of the plugin at the tagged commit (= the version was bumped)
+#   2. equal "v" + the "version" in package.json at the tagged commit (= the version was bumped, via `npm version`),
+#      and the plugin's "Version:" header must say the same (npm version keeps them in sync)
 #   3. be higher than every other release tag (no accidental rollbacks or duplicates)
 #   4. point at a commit that is already on master (tested, reviewed code only)
 # Also writes release notes (commits since the previous release) to the job summary.
@@ -23,11 +24,14 @@ fail() {
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "tag must look like vX.Y.Z (for example v1.2.3)"
 version="${tag#v}"
 
-# 2. Matches the plugin's "Version:" header at the tagged commit
+# 2. Matches package.json and the plugin's "Version:" header at the tagged commit
+package_version="$(git show "$tag:package.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')"
+[[ "$package_version" == "$version" ]] \
+	|| fail "package.json at this tag says \"$package_version\"; bump it to \"$version\" (npm version …) and tag that commit"
 plugin_file=backend/blueberry-rest-api/blueberry-rest-api.php
 plugin_version="$(git show "$tag:$plugin_file" 2>/dev/null | sed -nE 's/^[[:space:]*]*Version:[[:space:]]*([^[:space:]]+).*/\1/p' | head -n 1)"
 [[ "$plugin_version" == "$version" ]] \
-	|| fail "the \"Version:\" header in $plugin_file at this tag says \"$plugin_version\"; bump it to \"$version\" and tag that commit"
+	|| fail "the \"Version:\" header in $plugin_file at this tag says \"$plugin_version\" but package.json says \"$version\"; use npm version, which updates both"
 
 # 3. Higher than every other release tag
 previous="$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$tag" | sort -V | tail -n 1 || true)"
