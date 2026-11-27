@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Blueberry REST API
  * Description: Headless REST API for TakovoBerry plantation management.
- * Version: 0.1.1
+ * Version: 0.1.2
  * Author: TakovoBerry
  */
 

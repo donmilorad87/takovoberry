@@ -1,6 +1,6 @@
 {
   "name": "takovoberry",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "TakovoBerry — headless WordPress (Blueberry REST API plugin) + Flutter app. This file holds the release version: `npm version patch|minor|major`.",
   "scripts": {
