@@ -4,7 +4,7 @@
 #   2. wp-config.php: created on first deploy (fresh salts), DB credentials re-synced from GitHub secrets every deploy
 #   3. is WordPress installed? (only after step 2 proved the DB credentials — never reinstalls over a bad password)
 #   4. installed: maintenance mode on + core update to the latest release
-#      first deploy: wp core install (admin from secrets) + pretty permalinks (.htaccess)
+#      first deploy: wp core install (admin from secrets); every deploy: pretty permalinks + .htaccess if missing
 #   5. rsync of the plugin: only changed files are sent, files removed from the plugin are deleted
 #   6. plugin activate, plugin tables (dbDelta, idempotent), core update-db
 #   7. maintenance mode off, then a smoke test: REST API answers, login rejects bad credentials, wp-config.php is not readable
@@ -115,11 +115,22 @@ else
 	remote "
 		$wp core install --url=$(q "$SITE_URL") --title=TakovoBerry --admin_user=$(q "$WP_ADMIN_USER") \
 			--admin_password=$(q "$WP_ADMIN_PASSWORD") --admin_email=$(q "$WP_ADMIN_EMAIL") --skip-email
-		# /wp-json/ needs pretty permalinks. wp-cli.yml tells WP-CLI the host runs mod_rewrite, so --hard writes .htaccess.
-		printf 'apache_modules:\n  - mod_rewrite\n' > wp-cli.yml
-		$wp rewrite structure '/%postname%/' --hard
 	"
 fi
+
+# /wp-json/ needs pretty permalinks + the WordPress block in .htaccess. Checked every deploy, changed only when missing.
+# Not `wp rewrite structure`: it re-launches WP-CLI, and the host disables proc_open. wp-cli.yml tells WP-CLI the host
+# runs mod_rewrite, so `rewrite flush --hard` writes .htaccess.
+echo "▶ Permalinks (.htaccess)"
+remote "
+	[[ -f wp-cli.yml ]] || printf 'apache_modules:\n  - mod_rewrite\n' > wp-cli.yml
+	if [[ -z \"\$($wp option get permalink_structure 2> /dev/null | tail -n 1)\" ]] || ! grep -q 'BEGIN WordPress' .htaccess 2> /dev/null; then
+		$wp option update permalink_structure '/%postname%/'
+		$wp rewrite flush --hard
+	else
+		echo '  already set'
+	fi
+"
 
 echo "▶ Uploading the plugin (rsync)"
 started=$SECONDS
