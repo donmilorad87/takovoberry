@@ -7,6 +7,7 @@ import 'l10n/language_controller.dart';
 import 'models/user_session.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/server_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/session_store.dart';
 import 'theme/app_theme.dart';
@@ -69,6 +70,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   final SessionStore _store = SessionStore();
   final ValueNotifier<UserSession?> _session = ValueNotifier<UserSession?>(null);
   bool _loading = true;
+  bool _editingServer = false;
 
   @override
   void initState() {
@@ -83,7 +85,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
   }
 
   Future<void> _loadSession() async {
-    // Load stored session and align with the current base URL.
+    // Load stored server and session, and align the session with the current base URL.
+    await AppConfig.loadServerUrl();
     var session = await _store.load();
     final baseUrl = AppConfig.baseUrl;
     if (session != null && baseUrl.isNotEmpty && session.baseUrl != baseUrl) {
@@ -119,6 +122,14 @@ class _AppBootstrapState extends State<AppBootstrap> {
     _session.value = null;
   }
 
+  Future<void> _handleServerSaved(String url) async {
+    await AppConfig.saveServerUrl(url);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _editingServer = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -128,8 +139,19 @@ class _AppBootstrapState extends State<AppBootstrap> {
     return ValueListenableBuilder<UserSession?>(
       valueListenable: _session,
       builder: (context, session, _) {
+        final storedServer = AppConfig.serverUrl;
+        if (session == null && (storedServer == null || _editingServer)) {
+          return ServerScreen(
+            initialUrl: storedServer ?? AppConfig.rawBaseUrl,
+            storedUrl: storedServer,
+            onSaved: _handleServerSaved,
+            onCancel: storedServer == null ? null : () => setState(() => _editingServer = false),
+          );
+        }
+
         if (session == null) {
           return LoginScreen(
+            onEditServer: () => setState(() => _editingServer = true),
             onSignedIn: _handleSignedIn,
             languageController: widget.languageController,
             themeController: widget.themeController,

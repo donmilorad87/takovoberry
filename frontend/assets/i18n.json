@@ -302,7 +302,12 @@
     "visits.no_todos_selected_short": "No todos selected for this plantation.",
     "visits.title_singular": "Visit",
     "theme.switch_to_dark": "Switch to dark theme",
-    "theme.switch_to_light": "Switch to light theme"
+    "theme.switch_to_light": "Switch to light theme",
+    "server.title": "Choose server",
+    "server.url": "Server URL",
+    "server.url_invalid": "Enter a valid http(s) address, e.g. https://takovoberry.blazingsun.space",
+    "server.stored": "Stored server: {url}",
+    "server.current": "Server: {url}"
   },
   "sr": {
     "action.add_images": "Dodaj slike",
@@ -607,6 +612,11 @@
     "visits.no_todos_selected_short": "Nema izabranih zadataka za ovu plantažu.",
     "visits.title_singular": "Poseta",
     "theme.switch_to_dark": "Prebaci na tamnu temu",
-    "theme.switch_to_light": "Prebaci na svetlu temu"
+    "theme.switch_to_light": "Prebaci na svetlu temu",
+    "server.title": "Izaberite server",
+    "server.url": "Adresa servera",
+    "server.url_invalid": "Unesite ispravnu http(s) adresu, npr. https://takovoberry.blazingsun.space",
+    "server.stored": "Sačuvan server: {url}",
+    "server.current": "Server: {url}"
   }
 }

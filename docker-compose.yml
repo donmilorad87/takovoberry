@@ -28,8 +28,20 @@ services:
       WORDPRESS_DB_NAME: ${MYSQL_DATABASE}
       WORDPRESS_DB_USER: ${MYSQL_USER}
       WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD}
-      # Public URL: https://takovoberry.local locally, https://takovoberry.blazingsun.space in prod.
+      # Public URL: https://local.takovoberry.com locally, https://takovoberry.blazingsun.space in prod.
       WP_HOME: ${WP_HOME}
+      # Default administrator, created by the entrypoint when missing (all three empty = off).
+      WP_ADMIN_USER: ${WP_ADMIN_USER:-}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:-}
+      WP_ADMIN_EMAIL: ${WP_ADMIN_EMAIL:-}
+      # SMTP for outgoing mail, read by the plugin (empty host = WordPress default mail()).
+      BLUEBERRY_MAIL_HOST: ${BLUEBERRY_MAIL_HOST:-}
+      BLUEBERRY_MAIL_PORT: ${BLUEBERRY_MAIL_PORT:-}
+      BLUEBERRY_MAIL_ENCRYPTION: ${BLUEBERRY_MAIL_ENCRYPTION:-}
+      BLUEBERRY_MAIL_USERNAME: ${BLUEBERRY_MAIL_USERNAME:-}
+      BLUEBERRY_MAIL_PASSWORD: ${BLUEBERRY_MAIL_PASSWORD:-}
+      BLUEBERRY_MAIL_FROM_ADDRESS: ${BLUEBERRY_MAIL_FROM_ADDRESS:-}
+      BLUEBERRY_MAIL_FROM_NAME: ${BLUEBERRY_MAIL_FROM_NAME:-}
       WORDPRESS_CONFIG_EXTRA: |
         define('JWT_AUTH_CORS_ENABLE', true);
     volumes:

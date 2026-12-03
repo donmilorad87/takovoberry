@@ -5,8 +5,8 @@ Plantation management for blueberry growers: a **headless WordPress** backend (t
 | | URL |
 |---|---|
 | **Production** | https://takovoberry.blazingsun.space (API: `/wp-json/blueberry/v1`, admin: `/wp-admin/`) |
-| **Local** (through the shared reverse proxy) | https://takovoberry.local |
-| Local (direct, no proxy) | https://localhost:9443 · phpMyAdmin https://takovoberry.local/phpmyadmin/ |
+| **Local** (through the shared reverse proxy) | https://local.takovoberry.com |
+| Local (direct, no proxy) | https://localhost:9443 · phpMyAdmin https://local.takovoberry.com/phpmyadmin/ |
 
 Production runs on Hostinger shared hosting (PHP 8.5, MariaDB 11.8) and is deployed by **GitHub Actions over SSH** whenever you push a release tag.
 
@@ -86,26 +86,27 @@ The MySQL port is bound to its own loopback address `127.0.0.9` so it never coll
 | Key | Local value | Meaning |
 |---|---|---|
 | `MYSQL_DATABASE` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_ROOT_PASSWORD` | `blueberry` / `blueberry` / `blueberry` / `root` | local database only — production uses its own credentials from GitHub secrets ([section 11](#11-the-production-wp-configphp-and-db-credentials)) |
-| `WP_HOME` | `https://takovoberry.local` | the URL WordPress builds links with; pinned into `wp-config.php` by the container entrypoint |
-| `PMA_ABSOLUTE_URI` | `https://takovoberry.local/phpmyadmin/` | phpMyAdmin's public URL |
+| `WP_HOME` | `https://local.takovoberry.com` | the URL WordPress builds links with; pinned into `wp-config.php` by the container entrypoint |
+| `PMA_ABSOLUTE_URI` | `https://local.takovoberry.com/phpmyadmin/` | phpMyAdmin's public URL |
+| `WP_ADMIN_USER` / `WP_ADMIN_PASSWORD` / `WP_ADMIN_EMAIL` | empty in `.env.example` | default WordPress administrator: every time the `wordpress` container starts, the entrypoint creates this user if it does not exist (an existing user is never changed; WordPress must already be installed). Leave empty to turn it off. Write a literal `$` in the password as `$$` |
 
-### 2.3 https://takovoberry.local (shared reverse proxy)
+### 2.3 https://local.takovoberry.com (shared reverse proxy)
 
-Several Docker projects run on this machine at once, so a shared reverse proxy (`~/Desktop/gambling/reverse-proxy`, container `rgbc-reverse-proxy`) listens on `192.168.0.109:443` and routes each hostname to its project. For takovoberry:
+Several Docker projects run on this machine at once, so a shared reverse proxy (`~/Desktop/reverse-proxy`, container `rgbc-reverse-proxy`) listens on `192.168.0.109:443` and routes each hostname to its project. For takovoberry:
 
-- `reverse-proxy/nginx.conf` has a `server_name takovoberry.local` block that forwards to `https://127.0.0.1:9443` (this project's nginx).
+- `reverse-proxy/nginx.conf` has a `server_name local.takovoberry.com` block that forwards to `https://127.0.0.1:9443` (this project's nginx).
 - TLS uses an mkcert certificate: `reverse-proxy/certs/takovoberry.pem` + `takovoberry-key.pem` (valid until Feb 2029). Renew with
-  `cd ~/Desktop/gambling/reverse-proxy/certs && mkcert -cert-file takovoberry.pem -key-file takovoberry-key.pem takovoberry.local`.
+  `cd ~/Desktop/reverse-proxy/certs && mkcert -cert-file takovoberry.pem -key-file takovoberry-key.pem local.takovoberry.com`.
 - **Hosts file** on every machine that should open it (Windows: `C:\Windows\System32\drivers\etc\hosts`, Linux: `/etc/hosts`):
   ```
-  192.168.0.109 takovoberry.local
+  192.168.0.109 local.takovoberry.com
   ```
-- Windows must trust the mkcert root CA (already the case if slotm.local / talkila.local open without a warning).
+- Windows must trust the mkcert root CA (already the case if slotm.local / local.talkila.com open without a warning).
 - After editing `reverse-proxy/nginx.conf`, **restart** the proxy (`docker restart rgbc-reverse-proxy`): the config is a single-file bind mount, and editors that replace the file leave a plain `nginx -s reload` reading the old copy.
 
 ### 2.4 WordPress admin and WP-CLI locally
 
-Admin: https://takovoberry.local/wp-admin/. WP-CLI is not baked into the image; run it on demand:
+Admin: https://local.takovoberry.com/wp-admin/. WP-CLI is not baked into the image; run it on demand:
 
 ```bash
 docker exec blueberry_wordpress curl -sSLo /tmp/wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
@@ -121,7 +122,59 @@ WordPress core lives in the `wp_data` volume, so rebuilding the image does **not
 
 ### 2.6 Flutter app
 
-`frontend/.env` → `base_url`: `https://takovoberry.local` locally (`allow_insecure_certs=true` if the device does not trust mkcert), `https://takovoberry.blazingsun.space` for production builds.
+#### Install Flutter (once per machine)
+
+Install the Flutter SDK (stable channel, Dart ≥ 3.10.7) using the [official guide](https://docs.flutter.dev/get-started/install) and put `flutter/bin` on your `PATH`. Then run `flutter doctor` and fix whatever it reports for the platform you want to build for:
+
+| Run the app as | OS | Extra requirements |
+|---|---|---|
+| Linux desktop | Linux | `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev` (Debian/Ubuntu) |
+| Windows desktop | Windows | Visual Studio 2022 with the **Desktop development with C++** workload (Visual Studio, not VS Code) |
+| macOS desktop / iOS | macOS | Xcode plus `sudo xcodebuild -runFirstLaunch`; CocoaPods (`brew install cocoapods`) |
+| Android | any | Android Studio (SDK, platform tools, an emulator) and `flutter doctor --android-licenses` |
+| Web | any | Chrome |
+
+#### Choose the server (in the app)
+
+On first launch the app opens a **Choose server** screen. Enter the site root, for example `https://takovoberry.blazingsun.space` (if you leave out `https://`, it is added for you). The app adds `/wp-json/blueberry/v1` itself. The choice is saved on the device. After that the login screen shows **Server: …** with an **Edit** button for changing it.
+
+The address has to be reachable **from the device running the app**:
+- Desktop or web on the machine running Docker: `https://local.takovoberry.com` (needs the hosts entry from 2.3) or `https://localhost:9443`.
+- Android emulator: `https://10.0.2.2:9443` (the emulator's alias for the host).
+- Phone on your network: the host's LAN IP, for example `https://192.168.0.109:9443`.
+
+#### `frontend/.env` (required: the build fails without it)
+
+The file is gitignored but listed as an asset in `pubspec.yaml`, so a fresh clone has to create it. An empty file works:
+
+```bash
+# frontend/.env
+base_url=https://local.takovoberry.com   # optional: pre-fills the Choose server screen
+allow_insecure_certs=true            # only if this device does not trust the mkcert CA (has no effect on web)
+```
+
+#### Run it (the same commands on Linux, Windows and macOS)
+
+```bash
+cd frontend
+flutter pub get
+flutter devices                # list the available targets
+flutter run -d linux           # or: -d windows | -d macos | -d chrome | -d <emulator/phone id>
+```
+
+While the app is running: `r` hot reloads, `R` hot restarts, `q` quits.
+
+Release builds: `flutter build linux|windows|macos|web|apk|ios`. The output goes to `frontend/build/`, for example `build/linux/x64/release/bundle/workspace`.
+
+#### Without a local Flutter install (Docker)
+
+The `blueberry_flutter` container includes the SDK. Use it for `pub get`, tests and web builds. It cannot open desktop windows or use attached devices.
+
+```bash
+docker compose exec flutter flutter pub get
+docker compose exec flutter flutter test
+docker compose exec flutter flutter build web
+```
 
 ---
 
@@ -552,5 +605,5 @@ In GitHub: every job writes a **Summary** (test output, release notes, files dep
 | Pinned SSH host keys | `deploy/known_hosts` (Hostinger, `46.202.158.29:65002`) |
 | Server | `u383076216@46.202.158.29 -p 65002`, folder `domains/blazingsun.space/public_html/takovoberry` |
 | Database | MariaDB 11.8, `u383076216_takovoberry` @ `localhost` |
-| Local proxy | `~/Desktop/gambling/reverse-proxy` (`nginx.conf`, `certs/takovoberry*.pem`) |
+| Local proxy | `~/Desktop/reverse-proxy` (`nginx.conf`, `certs/takovoberry*.pem`) |
 | API documentation | `docs/api.md`, `docs/postman_collection.json` |

@@ -17,6 +17,7 @@ RUN curl -L -o /tmp/wordpress.tar.gz https://wordpress.org/latest.tar.gz \
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+COPY ensure-admin.php /usr/local/bin/ensure-admin.php
 COPY php-custom.ini /usr/local/etc/php/conf.d/90-blueberry.ini
 
 ENTRYPOINT ["docker-entrypoint.sh"]

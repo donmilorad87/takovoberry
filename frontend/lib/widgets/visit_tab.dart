@@ -641,18 +641,10 @@ class _VisitFormDialogState extends State<VisitFormDialog> {
       );
     }
 
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
-      allowMultiple: true,
-      withData: true,
-    );
-    if (result == null || result.files.isEmpty) {
-      return [];
-    }
-    return result.files
-        .where((file) => file.bytes != null)
-        .map((file) => _PickedFile(bytes: file.bytes!, name: file.name))
-        .toList();
+    final files = await FilePicker.pickFiles(type: FileType.image);
+    return [
+      for (final file in files) _PickedFile(bytes: await file.readAsBytes(), name: file.name),
+    ];
   }
 
   Future<void> _addImages(_VisitTodoEntry entry, {bool fromCamera = false}) async {

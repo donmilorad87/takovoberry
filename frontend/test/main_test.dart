@@ -15,7 +15,7 @@ void main() {
     });
     await app.main();
     await tester.pumpAndSettle();
-    expect(HttpOverrides.global, isNotNull);
-    HttpOverrides.global!.createHttpClient(null);
+    expect(HttpOverrides.current, isNotNull);
+    HttpOverrides.current!.createHttpClient(null);
   });
 }

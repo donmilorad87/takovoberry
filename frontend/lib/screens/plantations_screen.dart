@@ -250,20 +250,15 @@ class _PlantationsScreenState extends State<PlantationsScreen> {
                   );
                   imageUrl = uploaded['url']?.toString();
                 } else {
-                  final selection = await FilePicker.platform.pickFiles(
+                  final selection = await FilePicker.pickFile(
                     type: FileType.image,
-                    withData: true,
                   );
-                  if (selection == null || selection.files.isEmpty) {
+                  if (selection == null) {
                     return;
                   }
-                  final file = selection.files.first;
-                  if (file.bytes == null) {
-                    uploadError = context.tr('error.read_image');
-                    return;
-                  }
+                  final file = selection;
                   final uploaded = await widget.api.uploadMediaBytes(
-                    bytes: file.bytes!,
+                    bytes: await file.readAsBytes(),
                     filename: file.name,
                   );
                   imageUrl = uploaded['url']?.toString();

@@ -23,4 +23,18 @@ if ! grep -q "WP_HOME" "$WP_CONFIG"; then
   sed -i "/That's all, stop editing/i if (getenv('WP_HOME')) { define('WP_HOME', getenv('WP_HOME')); define('WP_SITEURL', getenv('WP_HOME')); }" "$WP_CONFIG"
 fi
 
+# Default administrator from WP_ADMIN_* (root .env). In the background: php-fpm must not wait for MySQL,
+# which may still be booting, so the check is retried for up to a minute.
+if [ -n "$WP_ADMIN_USER" ]; then
+  (
+    for attempt in $(seq 1 30); do
+      case "$(php -d display_errors=0 /usr/local/bin/ensure-admin.php)" in
+        *DEFAULT_ADMIN_DONE) exit 0 ;;
+      esac
+      sleep 2
+    done
+    echo "[default-admin] gave up: WordPress could not reach the database within 60s" >&2
+  ) &
+fi
+
 exec "$@"

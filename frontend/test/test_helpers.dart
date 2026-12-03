@@ -71,42 +71,76 @@ class SecureStorageMock {
 }
 
 class TestFilePickerPlatform extends FilePickerPlatform {
-  TestFilePickerPlatform({this.result});
+  TestFilePickerPlatform({this.files = const []});
 
-  FilePickerResult? result;
+  List<PlatformFile> files;
 
   @override
-  Future<FilePickerResult?> pickFiles({
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    bool allowCompression = true,
-    bool allowMultiple = false,
-    bool withData = false,
-    bool withReadStream = false,
-    bool lockParentWindow = false,
+  Future<PlatformFile?> pickFile({
     String? dialogTitle,
     String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
   }) async {
-    return result;
+    return files.isEmpty ? null : files.first;
   }
+
+  @override
+  Future<List<PlatformFile>> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    return files;
+  }
+}
+
+/// In-memory [PlatformFile] for picker tests.
+final class TestPlatformFile extends PlatformFile {
+  TestPlatformFile(this.name, this.bytes);
+
+  @override
+  final String name;
+  final Uint8List bytes;
+
+  @override
+  Uri get uri => Uri.parse('memory:///$name');
+
+  @override
+  XFile get xFile => XFile.fromData(bytes, name: name, length: bytes.length);
+
+  @override
+  int? lengthSync() => bytes.length;
+
+  @override
+  Future<int?> length() async => bytes.length;
+
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+
+  @override
+  Stream<Uint8List> readAsByteStream() => Stream<Uint8List>.value(bytes);
 }
 
 class TestImagePickerPlatform extends ImagePickerPlatform {
   TestImagePickerPlatform({this.nextFile});
 
   XFile? nextFile;
-
-  @override
-  Future<XFile?> pickImage({
-    required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    int? imageQuality,
-    double? maxWidth,
-    double? maxHeight,
-    bool requestFullMetadata = true,
-  }) async {
-    return nextFile;
-  }
 
   @override
   Future<XFile?> getImageFromSource({
@@ -117,57 +151,16 @@ class TestImagePickerPlatform extends ImagePickerPlatform {
   }
 
   @override
-  Future<List<XFile>> pickMultiImage({
-    int? imageQuality,
-    double? maxWidth,
-    double? maxHeight,
-    bool requestFullMetadata = true,
-  }) async {
-    return nextFile == null ? <XFile>[] : <XFile>[nextFile!];
-  }
-
-  @override
   Future<List<XFile>> getMultiImageWithOptions({
     MultiImagePickerOptions options = const MultiImagePickerOptions(),
   }) async {
     return nextFile == null ? <XFile>[] : <XFile>[nextFile!];
   }
 
-  @override
-  Future<XFile?> pickVideo({
-    required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    Duration? maxDuration,
-  }) async {
-    return null;
-  }
-
-  @override
-  Future<XFile?> pickMedia({
-    required ImageSource source,
-    CameraDevice preferredCameraDevice = CameraDevice.rear,
-    int? imageQuality,
-    double? maxWidth,
-    double? maxHeight,
-    bool requestFullMetadata = true,
-  }) async {
-    return nextFile;
-  }
 }
 
-FilePickerResult buildFilePickerResult(
-  String name,
-  Uint8List bytes, {
-  String? path,
-}) {
-  return FilePickerResult([
-    PlatformFile(
-      name: name,
-      size: bytes.length,
-      bytes: bytes,
-      path: path,
-    ),
-  ]);
+List<PlatformFile> buildFilePickerResult(String name, Uint8List bytes) {
+  return [TestPlatformFile(name, bytes)];
 }
 
 XFile buildXFile(String name, Uint8List bytes) {
@@ -179,8 +172,8 @@ XFile buildXFile(String name, Uint8List bytes) {
   );
 }
 
-void installFilePicker(FilePickerResult? result) {
-  FilePicker.platform = TestFilePickerPlatform(result: result);
+void installFilePicker(List<PlatformFile> files) {
+  FilePickerPlatform.instance = TestFilePickerPlatform(files: files);
 }
 
 void installImagePicker(XFile? file) {

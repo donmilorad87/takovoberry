@@ -16,9 +16,11 @@ class LoginScreen extends StatefulWidget {
     required this.languageController,
     required this.themeController,
     this.apiOverride,
+    this.onEditServer,
   });
 
   final Future<void> Function(UserSession session) onSignedIn;
+  final VoidCallback? onEditServer;
   final LanguageController languageController;
   final ThemeController themeController;
   final ApiClient? apiOverride;
@@ -126,6 +128,26 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 96,
                   ),
                   const SizedBox(height: 24),
+                  if (widget.onEditServer != null) ...[
+                    Row(
+                      children: [
+                        const Icon(Icons.dns_outlined, size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t.tr('server.current', params: {'url': AppConfig.rawBaseUrl}),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        TextButton(
+                          key: const Key('login-edit-server'),
+                          onPressed: _loading ? null : widget.onEditServer,
+                          child: Text(t.tr('action.edit')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Semantics(
                     label: 'login-username',
                     textField: true,

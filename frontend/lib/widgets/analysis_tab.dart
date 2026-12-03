@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -244,17 +246,19 @@ class _AnalysisTabState extends State<AnalysisTab> {
           builder: (context, setDialogState) {
             Future<void> pickAndUpload() async {
               // Select a PDF and upload to the backend media endpoint.
-              final selection = await FilePicker.platform.pickFiles(
+              final selection = await FilePicker.pickFile(
                 type: FileType.custom,
                 allowedExtensions: ['pdf'],
-                withData: true,
               );
-              if (selection == null || selection.files.isEmpty) {
+              if (selection == null) {
                 return;
               }
-              final file = selection.files.first;
-              final bytes = file.bytes;
-              if (bytes == null) {
+              final file = selection;
+              final Uint8List bytes;
+              try {
+                bytes = await file.readAsBytes();
+              } catch (error) {
+                debugPrint('PDF read failed: $error');
                 setDialogState(() {
                   uploadError = context.tr('error.read_file');
                 });
