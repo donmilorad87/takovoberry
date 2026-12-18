@@ -7,16 +7,15 @@ namespace Blueberry\Admin;
 use Blueberry\Support\Localization;
 use Blueberry\Support\Settings;
 
-final class Dashboard
-{
-    /**
-     * Register the top-level Blueberry admin menu.
-     */
-    public static function register(): void
-    {
-        $language = Localization::from_cookie();
-           // --- Full SVG (your original) ---
-    $svg = <<<'SVG'
+final class Dashboard {
+
+	/**
+	 * Register the top-level Blueberry admin menu.
+	 */
+	public static function register(): void {
+		$language = Localization::from_cookie();
+			// --- Full SVG (your original) ---
+		$svg = <<<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="Layer_1" x="0px" y="0px" viewBox="327.71 25.99 266.16 223.37" xml:space="preserve">
   <path fill="#4765AD" d="M422.33,156.99c0-38.78,24.44-71.88,58.69-84.93c-12.95-27.21-40.6-46.07-72.72-46.07  c-44.51,0-80.59,36.08-80.59,80.59c0,44.51,36.08,80.58,80.59,80.58c6.36,0,12.53-0.81,18.47-2.21  C423.92,176.14,422.33,166.75,422.33,156.99z"/>
   <path fill="#4765AD" d="M593.87,156.99c0,44.5-36.08,80.58-80.58,80.58c-44.5,0-80.58-36.08-80.58-80.58  c0-44.51,36.08-80.58,80.58-80.58C557.79,76.41,593.87,112.49,593.87,156.99z"/>
@@ -27,130 +26,128 @@ final class Dashboard
 </svg>
 SVG;
 
-    // Optional (recommended): strip whitespace/newlines to make the data URI smaller/cleaner.
-    $svg = preg_replace('/\s+/', ' ', trim($svg));
+		// Optional (recommended): strip whitespace/newlines to make the data URI smaller/cleaner.
+		$svg = preg_replace( '/\s+/', ' ', trim( $svg ) );
 
-    // Build the data URI for WordPress admin menu icon.
-    $icon = 'data:image/svg+xml;base64,' . base64_encode($svg);
-       
-        add_menu_page(
-            Localization::t($language, 'plugin.title'),
-            Localization::t($language, 'plugin.title'),
-            'manage_options',
-            'blueberry-dashboard',
-            [self::class, 'render'],
-            $icon
-        );
-    }
+		// Build the data URI for WordPress admin menu icon.
+		$icon = 'data:image/svg+xml;base64,' . base64_encode( $svg );
 
-    public static function render(): void
-    {
-        if (!current_user_can('manage_options')) {
-            wp_die(Localization::t(Localization::from_cookie(), 'plugin.tests.unauthorized'));
-        }
+		add_menu_page(
+			Localization::t( $language, 'plugin.title' ),
+			Localization::t( $language, 'plugin.title' ),
+			'manage_options',
+			'blueberry-dashboard',
+			array( self::class, 'render' ),
+			$icon
+		);
+	}
 
-        $language = Localization::from_cookie();
-        // Tabs: configuration, API documentation, user guide, and tests.
-        $tab = isset($_GET['tab']) ? sanitize_text_field((string) $_GET['tab']) : 'config';
-        $tab = in_array($tab, ['config', 'api', 'user', 'tests'], true) ? $tab : 'config';
+	public static function render(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( Localization::t( Localization::from_cookie(), 'plugin.tests.unauthorized' ) );
+		}
 
-        $notice = null;
-        if ($tab === 'config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-            check_admin_referer('blueberry_save_settings', 'blueberry_settings_nonce');
-            $data = [
-                'mailer' => $_POST['mail_mailer'] ?? '',
-                'host' => $_POST['mail_host'] ?? '',
-                'port' => $_POST['mail_port'] ?? '',
-                'username' => $_POST['mail_username'] ?? '',
-                'password' => $_POST['mail_password'] ?? '',
-                'encryption' => $_POST['mail_encryption'] ?? '',
-                'from_address' => $_POST['mail_from_address'] ?? '',
-                'from_name' => $_POST['mail_from_name'] ?? '',
-            ];
-            Settings::update_mail_settings($data);
-            if (isset($_POST['jwt_secret'])) {
-                Settings::update_jwt_secret((string) $_POST['jwt_secret']);
-            }
-            $notice = Localization::t($language, 'plugin.settings_saved');
-        }
+		$language = Localization::from_cookie();
+		// Tabs: configuration, API documentation, user guide, and tests.
+		$tab = isset( $_GET['tab'] ) ? sanitize_text_field( (string) $_GET['tab'] ) : 'config';
+		$tab = in_array( $tab, array( 'config', 'api', 'user', 'tests' ), true ) ? $tab : 'config';
 
-        $settings = Settings::mail_settings();
-        $jwt_secret_set = Settings::jwt_secret() !== '';
-        $base_url = rest_url('blueberry/v1');
+		$notice = null;
+		if ( $tab === 'config' && $_SERVER['REQUEST_METHOD'] === 'POST' ) {
+			check_admin_referer( 'blueberry_save_settings', 'blueberry_settings_nonce' );
+			$data = array(
+				'mailer'       => $_POST['mail_mailer'] ?? '',
+				'host'         => $_POST['mail_host'] ?? '',
+				'port'         => $_POST['mail_port'] ?? '',
+				'username'     => $_POST['mail_username'] ?? '',
+				'password'     => $_POST['mail_password'] ?? '',
+				'encryption'   => $_POST['mail_encryption'] ?? '',
+				'from_address' => $_POST['mail_from_address'] ?? '',
+				'from_name'    => $_POST['mail_from_name'] ?? '',
+			);
+			Settings::update_mail_settings( $data );
+			if ( isset( $_POST['jwt_secret'] ) ) {
+				Settings::update_jwt_secret( (string) $_POST['jwt_secret'] );
+			}
+			$notice = Localization::t( $language, 'plugin.settings_saved' );
+		}
 
-        $theme_cookie = isset($_COOKIE['blueberry_theme']) ? sanitize_text_field((string) $_COOKIE['blueberry_theme']) : 'system';
-        $theme_cookie = in_array($theme_cookie, ['light', 'dark', 'system'], true) ? $theme_cookie : 'system';
+		$settings       = Settings::mail_settings();
+		$jwt_secret_set = Settings::jwt_secret() !== '';
+		$base_url       = rest_url( 'blueberry/v1' );
 
-        echo '<div class="wrap blueberry-dashboard" data-theme="' . esc_attr($theme_cookie) . '">';
-        self::render_theme_assets();
-        echo '<div class="bb-header">';
-        echo '<h1>' . esc_html(Localization::t($language, 'plugin.title')) . '</h1>';
-        echo '<div class="bb-actions">';
-        $lang_options = [
-            [
-                'code' => 'en',
-                'label' => Localization::t($language, 'language.en'),
-                'flag' => home_url('/wp-content/plugins/blueberry-rest-api/assets/flags/flag_us.svg'),
-            ],
-            [
-                'code' => 'sr',
-                'label' => Localization::t($language, 'language.sr'),
-                'flag' => home_url('/wp-content/plugins/blueberry-rest-api/assets/flags/flag_rs.svg'),
-            ],
-        ];
-        echo '<div class="bb-language">';
-        echo '<span class="bb-theme-label">' . esc_html(Localization::t($language, 'plugin.language_label')) . '</span>';
-        echo '<div class="bb-lang-flags" role="group" aria-label="' . esc_attr(Localization::t($language, 'language.title')) . '">';
-        foreach ($lang_options as $option) {
-            $active = $language === $option['code'] ? ' data-active="true"' : '';
-            echo '<button type="button" class="bb-lang-flag" data-lang="' . esc_attr($option['code']) . '"'
-                . ' aria-label="' . esc_attr($option['label']) . '" title="' . esc_attr($option['label']) . '"' . $active . '>';
-            echo '<img src="' . esc_url($option['flag']) . '" alt="' . esc_attr($option['label']) . '" />';
-            echo '</button>';
-        }
-        echo '</div>';
-        echo '</div>';
-        echo '<div class="bb-theme-toggle">';
-        echo '<span class="bb-theme-label">' . esc_html(Localization::t($language, 'plugin.theme_label')) . '</span>';
-        echo '<label class="bb-switch"><input type="checkbox" id="bb-theme-toggle" /><span></span></label>';
-        echo '</div>';
-        echo '</div>';
-        echo '</div>';
-        echo '<h2 class="nav-tab-wrapper">';
-        echo '<a href="' . esc_url(admin_url('admin.php?page=blueberry-dashboard&tab=config')) . '" class="nav-tab ' . ($tab === 'config' ? 'nav-tab-active' : '') . '">'
-            . esc_html(Localization::t($language, 'plugin.tab_config'))
-            . '</a>';
-        echo '<a href="' . esc_url(admin_url('admin.php?page=blueberry-dashboard&tab=api')) . '" class="nav-tab ' . ($tab === 'api' ? 'nav-tab-active' : '') . '">'
-            . esc_html(Localization::t($language, 'plugin.tab_api'))
-            . '</a>';
-        echo '<a href="' . esc_url(admin_url('admin.php?page=blueberry-dashboard&tab=user')) . '" class="nav-tab ' . ($tab === 'user' ? 'nav-tab-active' : '') . '">'
-            . esc_html(Localization::t($language, 'plugin.tab_user'))
-            . '</a>';
-        echo '<a href="' . esc_url(admin_url('admin.php?page=blueberry-dashboard&tab=tests')) . '" class="nav-tab ' . ($tab === 'tests' ? 'nav-tab-active' : '') . '">'
-            . esc_html(Localization::t($language, 'plugin.tab_tests'))
-            . '</a>';
-        echo '</h2>';
+		$theme_cookie = isset( $_COOKIE['blueberry_theme'] ) ? sanitize_text_field( (string) $_COOKIE['blueberry_theme'] ) : 'system';
+		$theme_cookie = in_array( $theme_cookie, array( 'light', 'dark', 'system' ), true ) ? $theme_cookie : 'system';
 
-        if ($notice) {
-            echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($notice) . '</p></div>';
-        }
+		echo '<div class="wrap blueberry-dashboard" data-theme="' . esc_attr( $theme_cookie ) . '">';
+		self::render_theme_assets();
+		echo '<div class="bb-header">';
+		echo '<h1>' . esc_html( Localization::t( $language, 'plugin.title' ) ) . '</h1>';
+		echo '<div class="bb-actions">';
+		$lang_options = array(
+			array(
+				'code'  => 'en',
+				'label' => Localization::t( $language, 'language.en' ),
+				'flag'  => home_url( '/wp-content/plugins/blueberry-rest-api/assets/flags/flag_us.svg' ),
+			),
+			array(
+				'code'  => 'sr',
+				'label' => Localization::t( $language, 'language.sr' ),
+				'flag'  => home_url( '/wp-content/plugins/blueberry-rest-api/assets/flags/flag_rs.svg' ),
+			),
+		);
+		echo '<div class="bb-language">';
+		echo '<span class="bb-theme-label">' . esc_html( Localization::t( $language, 'plugin.language_label' ) ) . '</span>';
+		echo '<div class="bb-lang-flags" role="group" aria-label="' . esc_attr( Localization::t( $language, 'language.title' ) ) . '">';
+		foreach ( $lang_options as $option ) {
+			$active = $language === $option['code'] ? ' data-active="true"' : '';
+			echo '<button type="button" class="bb-lang-flag" data-lang="' . esc_attr( $option['code'] ) . '"'
+				. ' aria-label="' . esc_attr( $option['label'] ) . '" title="' . esc_attr( $option['label'] ) . '"' . $active . '>';
+			echo '<img src="' . esc_url( $option['flag'] ) . '" alt="' . esc_attr( $option['label'] ) . '" />';
+			echo '</button>';
+		}
+		echo '</div>';
+		echo '</div>';
+		echo '<div class="bb-theme-toggle">';
+		echo '<span class="bb-theme-label">' . esc_html( Localization::t( $language, 'plugin.theme_label' ) ) . '</span>';
+		echo '<label class="bb-switch"><input type="checkbox" id="bb-theme-toggle" /><span></span></label>';
+		echo '</div>';
+		echo '</div>';
+		echo '</div>';
+		echo '<h2 class="nav-tab-wrapper">';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=blueberry-dashboard&tab=config' ) ) . '" class="nav-tab ' . ( $tab === 'config' ? 'nav-tab-active' : '' ) . '">'
+			. esc_html( Localization::t( $language, 'plugin.tab_config' ) )
+			. '</a>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=blueberry-dashboard&tab=api' ) ) . '" class="nav-tab ' . ( $tab === 'api' ? 'nav-tab-active' : '' ) . '">'
+			. esc_html( Localization::t( $language, 'plugin.tab_api' ) )
+			. '</a>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=blueberry-dashboard&tab=user' ) ) . '" class="nav-tab ' . ( $tab === 'user' ? 'nav-tab-active' : '' ) . '">'
+			. esc_html( Localization::t( $language, 'plugin.tab_user' ) )
+			. '</a>';
+		echo '<a href="' . esc_url( admin_url( 'admin.php?page=blueberry-dashboard&tab=tests' ) ) . '" class="nav-tab ' . ( $tab === 'tests' ? 'nav-tab-active' : '' ) . '">'
+			. esc_html( Localization::t( $language, 'plugin.tab_tests' ) )
+			. '</a>';
+		echo '</h2>';
 
-        if ($tab === 'config') {
-            self::render_config_tab($settings, $jwt_secret_set, $language);
-        } elseif ($tab === 'user') {
-            self::render_user_tab($language);
-        } elseif ($tab === 'tests') {
-            self::render_tests_tab($language);
-        } else {
-            self::render_api_tab($base_url, $language);
-        }
+		if ( $notice ) {
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $notice ) . '</p></div>';
+		}
 
-        echo '</div>';
-    }
+		if ( $tab === 'config' ) {
+			self::render_config_tab( $settings, $jwt_secret_set, $language );
+		} elseif ( $tab === 'user' ) {
+			self::render_user_tab( $language );
+		} elseif ( $tab === 'tests' ) {
+			self::render_tests_tab( $language );
+		} else {
+			self::render_api_tab( $base_url, $language );
+		}
 
-    private static function render_theme_assets(): void
-    {
-        echo '<style>
+		echo '</div>';
+	}
+
+	private static function render_theme_assets(): void {
+		echo '<style>
             .blueberry-dashboard{
               --bb-bg:#f5f7fb;
               --bb-surface:#ffffff;
@@ -382,7 +379,7 @@ SVG;
             }
           </style>';
 
-        echo '<script>
+		echo '<script>
           document.addEventListener("DOMContentLoaded", function () {
             const root = document.querySelector(".blueberry-dashboard");
             const toggle = document.getElementById("bb-theme-toggle");
@@ -464,420 +461,430 @@ SVG;
             });
           });
         </script>';
-    }
+	}
 
 
-    private static function render_config_tab(array $settings, bool $jwt_secret_set, string $language): void
-    {
-        // SMTP + JWT settings are stored in the blueberry_settings table.
-        echo '<form method="post">';
-        wp_nonce_field('blueberry_save_settings', 'blueberry_settings_nonce');
+	private static function render_config_tab( array $settings, bool $jwt_secret_set, string $language ): void {
+		// SMTP + JWT settings are stored in the blueberry_settings table.
+		echo '<form method="post">';
+		wp_nonce_field( 'blueberry_save_settings', 'blueberry_settings_nonce' );
 
-        echo '<table class="form-table" role="presentation">';
-        self::password_row(Localization::t($language, 'plugin.jwt_secret'), 'jwt_secret', '');
-        self::text_row(Localization::t($language, 'plugin.mail_mailer'), 'mail_mailer', $settings['mailer'], Localization::t($language, 'plugin.placeholder.mailer'));
-        self::text_row(Localization::t($language, 'plugin.mail_host'), 'mail_host', $settings['host'], Localization::t($language, 'plugin.placeholder.host'));
-        self::text_row(Localization::t($language, 'plugin.mail_port'), 'mail_port', $settings['port'], Localization::t($language, 'plugin.placeholder.port'));
-        self::text_row(Localization::t($language, 'plugin.mail_username'), 'mail_username', $settings['username'], '');
-        self::password_row(Localization::t($language, 'plugin.mail_password'), 'mail_password', '');
-        self::text_row(
-            Localization::t($language, 'plugin.mail_encryption'),
-            'mail_encryption',
-            $settings['encryption'],
-            Localization::t($language, 'plugin.placeholder.encryption')
-        );
-        self::text_row(
-            Localization::t($language, 'plugin.from_address'),
-            'mail_from_address',
-            $settings['from_address'],
-            Localization::t($language, 'plugin.placeholder.from_address')
-        );
-        self::text_row(
-            Localization::t($language, 'plugin.from_name'),
-            'mail_from_name',
-            $settings['from_name'],
-            Localization::t($language, 'plugin.placeholder.from_name')
-        );
-        echo '</table>';
+		echo '<table class="form-table" role="presentation">';
+		self::password_row( Localization::t( $language, 'plugin.jwt_secret' ), 'jwt_secret', '' );
+		self::text_row( Localization::t( $language, 'plugin.mail_mailer' ), 'mail_mailer', $settings['mailer'], Localization::t( $language, 'plugin.placeholder.mailer' ) );
+		self::text_row( Localization::t( $language, 'plugin.mail_host' ), 'mail_host', $settings['host'], Localization::t( $language, 'plugin.placeholder.host' ) );
+		self::text_row( Localization::t( $language, 'plugin.mail_port' ), 'mail_port', $settings['port'], Localization::t( $language, 'plugin.placeholder.port' ) );
+		self::text_row( Localization::t( $language, 'plugin.mail_username' ), 'mail_username', $settings['username'], '' );
+		self::password_row( Localization::t( $language, 'plugin.mail_password' ), 'mail_password', '' );
+		self::text_row(
+			Localization::t( $language, 'plugin.mail_encryption' ),
+			'mail_encryption',
+			$settings['encryption'],
+			Localization::t( $language, 'plugin.placeholder.encryption' )
+		);
+		self::text_row(
+			Localization::t( $language, 'plugin.from_address' ),
+			'mail_from_address',
+			$settings['from_address'],
+			Localization::t( $language, 'plugin.placeholder.from_address' )
+		);
+		self::text_row(
+			Localization::t( $language, 'plugin.from_name' ),
+			'mail_from_name',
+			$settings['from_name'],
+			Localization::t( $language, 'plugin.placeholder.from_name' )
+		);
+		echo '</table>';
 
-        $jwt_note = $jwt_secret_set
-            ? Localization::t($language, 'plugin.jwt_secret_set')
-            : Localization::t($language, 'plugin.jwt_secret_hint');
-        echo '<p class="description">' . esc_html($jwt_note) . '</p>';
-        echo '<p class="description">' . esc_html(Localization::t($language, 'plugin.mail_password_hint')) . '</p>';
-        submit_button(Localization::t($language, 'plugin.save_settings'));
-        echo '</form>';
-    }
+		$jwt_note = $jwt_secret_set
+			? Localization::t( $language, 'plugin.jwt_secret_set' )
+			: Localization::t( $language, 'plugin.jwt_secret_hint' );
+		echo '<p class="description">' . esc_html( $jwt_note ) . '</p>';
+		echo '<p class="description">' . esc_html( Localization::t( $language, 'plugin.mail_password_hint' ) ) . '</p>';
+		submit_button( Localization::t( $language, 'plugin.save_settings' ) );
+		echo '</form>';
+	}
 
-    private static function translate_group(string $group, string $language): string
-    {
-        $normalized = strtolower(trim($group));
-        $map = [
-            'auth' => 'api_doc.section.auth',
-            'plantations' => 'api_doc.section.plantations',
-            'todos' => 'api_doc.section.todos',
-            'visits' => 'api_doc.section.visits',
-            'infrastructure' => 'api_doc.section.infrastructure',
-            'transactions' => 'api_doc.section.transactions',
-            'water analyses' => 'api_doc.section.water_analyses',
-            'soil analyses' => 'api_doc.section.soil_analyses',
-            'sap analyses' => 'api_doc.section.sap_analyses',
-            'timeline' => 'api_doc.section.timeline',
-            'media' => 'api_doc.section.media',
-            'email reports' => 'api_doc.section.email_reports',
-            'general' => 'api_doc.section.general',
-        ];
-        if (isset($map[$normalized])) {
-            return Localization::t($language, $map[$normalized]);
-        }
-        return $group;
-    }
+	private static function translate_group( string $group, string $language ): string {
+		$normalized = strtolower( trim( $group ) );
+		$map        = array(
+			'auth'           => 'api_doc.section.auth',
+			'plantations'    => 'api_doc.section.plantations',
+			'todos'          => 'api_doc.section.todos',
+			'visits'         => 'api_doc.section.visits',
+			'infrastructure' => 'api_doc.section.infrastructure',
+			'transactions'   => 'api_doc.section.transactions',
+			'water analyses' => 'api_doc.section.water_analyses',
+			'soil analyses'  => 'api_doc.section.soil_analyses',
+			'sap analyses'   => 'api_doc.section.sap_analyses',
+			'timeline'       => 'api_doc.section.timeline',
+			'media'          => 'api_doc.section.media',
+			'email reports'  => 'api_doc.section.email_reports',
+			'general'        => 'api_doc.section.general',
+		);
+		if ( isset( $map[ $normalized ] ) ) {
+			return Localization::t( $language, $map[ $normalized ] );
+		}
+		return $group;
+	}
 
-    private static function translate_route_description(array $route, string $language): string
-    {
-        $key = self::route_description_key($route);
-        if ($key !== '') {
-            $translated = Localization::t($language, $key);
-            if ($translated !== $key) {
-                return $translated;
-            }
-        }
-        $desc = (string) ($route['description'] ?? '');
-        if ($desc === '') {
-            $desc = (string) ($route['name'] ?? '');
-        }
-        return $desc;
-    }
+	private static function translate_route_description( array $route, string $language ): string {
+		$key = self::route_description_key( $route );
+		if ( $key !== '' ) {
+			$translated = Localization::t( $language, $key );
+			if ( $translated !== $key ) {
+				return $translated;
+			}
+		}
+		$desc = (string) ( $route['description'] ?? '' );
+		if ( $desc === '' ) {
+			$desc = (string) ( $route['name'] ?? '' );
+		}
+		return $desc;
+	}
 
-    private static function route_description_key(array $route): string
-    {
-        $method = strtoupper((string) ($route['method'] ?? 'GET'));
-        $path = strtolower((string) ($route['path'] ?? $route['url'] ?? ''));
-        if ($path === '') {
-            return '';
-        }
+	private static function route_description_key( array $route ): string {
+		$method = strtoupper( (string) ( $route['method'] ?? 'GET' ) );
+		$path   = strtolower( (string) ( $route['path'] ?? $route['url'] ?? '' ) );
+		if ( $path === '' ) {
+			return '';
+		}
 
-        if (strpos($path, '/login') !== false && $method === 'POST') {
-            return 'api_doc.auth.login';
-        }
-        if (preg_match('#/me$#', $path) && $method === 'GET') {
-            return 'api_doc.auth.me';
-        }
+		if ( strpos( $path, '/login' ) !== false && $method === 'POST' ) {
+			return 'api_doc.auth.login';
+		}
+		if ( preg_match( '#/me$#', $path ) && $method === 'GET' ) {
+			return 'api_doc.auth.me';
+		}
 
-        if (strpos($path, '/emails/visits') !== false) {
-            return 'api_doc.email.visits';
-        }
-        if (strpos($path, '/emails/infrastructure') !== false) {
-            return 'api_doc.email.infrastructure';
-        }
-        if (strpos($path, '/emails/analyses') !== false) {
-            return 'api_doc.email.analyses';
-        }
-        if (strpos($path, '/emails/timeline') !== false) {
-            return 'api_doc.email.timeline';
-        }
+		if ( strpos( $path, '/emails/visits' ) !== false ) {
+			return 'api_doc.email.visits';
+		}
+		if ( strpos( $path, '/emails/infrastructure' ) !== false ) {
+			return 'api_doc.email.infrastructure';
+		}
+		if ( strpos( $path, '/emails/analyses' ) !== false ) {
+			return 'api_doc.email.analyses';
+		}
+		if ( strpos( $path, '/emails/timeline' ) !== false ) {
+			return 'api_doc.email.timeline';
+		}
 
-        if (strpos($path, '/timeline') !== false && $method === 'GET') {
-            return 'api_doc.timeline.get';
-        }
-        if (strpos($path, '/media') !== false && $method === 'POST') {
-            return 'api_doc.media.upload';
-        }
+		if ( strpos( $path, '/timeline' ) !== false && $method === 'GET' ) {
+			return 'api_doc.timeline.get';
+		}
+		if ( strpos( $path, '/media' ) !== false && $method === 'POST' ) {
+			return 'api_doc.media.upload';
+		}
 
-        if (strpos($path, '/water-analyses') !== false) {
-            return self::route_action_key('api_doc.analyses.water_', $method, $path, 'water_analysis_id');
-        }
-        if (strpos($path, '/soil-analyses') !== false) {
-            return self::route_action_key('api_doc.analyses.soil_', $method, $path, 'soil_analysis_id');
-        }
-        if (strpos($path, '/sap-analyses') !== false) {
-            return self::route_action_key('api_doc.analyses.sap_', $method, $path, 'sap_analysis_id');
-        }
+		if ( strpos( $path, '/water-analyses' ) !== false ) {
+			return self::route_action_key( 'api_doc.analyses.water_', $method, $path, 'water_analysis_id' );
+		}
+		if ( strpos( $path, '/soil-analyses' ) !== false ) {
+			return self::route_action_key( 'api_doc.analyses.soil_', $method, $path, 'soil_analysis_id' );
+		}
+		if ( strpos( $path, '/sap-analyses' ) !== false ) {
+			return self::route_action_key( 'api_doc.analyses.sap_', $method, $path, 'sap_analysis_id' );
+		}
 
-        if (strpos($path, '/visits') !== false) {
-            return self::route_action_key('api_doc.visits.', $method, $path, 'visit_id');
-        }
-        if (strpos($path, '/todos') !== false) {
-            return self::route_action_key('api_doc.todos.', $method, $path, 'todo_id');
-        }
-        if (strpos($path, '/infrastructure') !== false) {
-            return self::route_action_key('api_doc.infrastructure.', $method, $path, 'infrastructure_id');
-        }
-        if (strpos($path, '/transactions') !== false) {
-            return self::route_action_key('api_doc.transactions.', $method, $path, 'transaction_id');
-        }
-        if (strpos($path, '/plantations') !== false) {
-            return self::route_action_key('api_doc.plantations.', $method, $path, 'plantation_id');
-        }
+		if ( strpos( $path, '/visits' ) !== false ) {
+			return self::route_action_key( 'api_doc.visits.', $method, $path, 'visit_id' );
+		}
+		if ( strpos( $path, '/todos' ) !== false ) {
+			return self::route_action_key( 'api_doc.todos.', $method, $path, 'todo_id' );
+		}
+		if ( strpos( $path, '/infrastructure' ) !== false ) {
+			return self::route_action_key( 'api_doc.infrastructure.', $method, $path, 'infrastructure_id' );
+		}
+		if ( strpos( $path, '/transactions' ) !== false ) {
+			return self::route_action_key( 'api_doc.transactions.', $method, $path, 'transaction_id' );
+		}
+		if ( strpos( $path, '/plantations' ) !== false ) {
+			return self::route_action_key( 'api_doc.plantations.', $method, $path, 'plantation_id' );
+		}
 
-        return '';
-    }
+		return '';
+	}
 
-    private static function route_action_key(string $prefix, string $method, string $path, string $id_placeholder): string
-    {
-        $has_id = strpos($path, '{{' . $id_placeholder . '}}') !== false;
-        $action = match ($method) {
-            'POST' => 'create',
-            'PUT' => 'update',
-            'DELETE' => 'delete',
-            default => $has_id ? 'get' : 'list',
-        };
-        return $prefix . $action;
-    }
+	private static function route_action_key( string $prefix, string $method, string $path, string $id_placeholder ): string {
+		$has_id = strpos( $path, '{{' . $id_placeholder . '}}' ) !== false;
+		$action = match ( $method ) {
+			'POST' => 'create',
+			'PUT' => 'update',
+			'DELETE' => 'delete',
+			default => $has_id ? 'get' : 'list',
+		};
+		return $prefix . $action;
+	}
 
-    private static function render_api_tab(string $base_url, string $language): void
-    {
-        echo '<div class="bb-section bb-card">';
-        echo '<p><strong>' . esc_html(Localization::t($language, 'plugin.base_url')) . ':</strong> '
-            . esc_html($base_url) . '</p>';
-        echo '<p>' . esc_html(Localization::t($language, 'plugin.auth_header_hint')) . '</p>';
-        echo '<pre class="bb-code">' . esc_html(Localization::t($language, 'plugin.auth_header_example')) . '</pre>';
-        echo '</div>';
+	private static function render_api_tab( string $base_url, string $language ): void {
+		echo '<div class="bb-section bb-card">';
+		echo '<p><strong>' . esc_html( Localization::t( $language, 'plugin.base_url' ) ) . ':</strong> '
+			. esc_html( $base_url ) . '</p>';
+		echo '<p>' . esc_html( Localization::t( $language, 'plugin.auth_header_hint' ) ) . '</p>';
+		echo '<pre class="bb-code">' . esc_html( Localization::t( $language, 'plugin.auth_header_example' ) ) . '</pre>';
+		echo '</div>';
 
-        $routes = self::load_postman_routes();
-        $localized_routes = [];
-        foreach ($routes as $route) {
-            if (!is_array($route)) {
-                continue;
-            }
-            $route['group'] = self::translate_group((string) ($route['group'] ?? ''), $language);
-            $route['description'] = self::translate_route_description($route, $language);
-            $localized_routes[] = $route;
-        }
-        $routes = $localized_routes;
+		$routes           = self::load_postman_routes();
+		$localized_routes = array();
+		foreach ( $routes as $route ) {
+			if ( ! is_array( $route ) ) {
+				continue;
+			}
+			$route['group']       = self::translate_group( (string) ( $route['group'] ?? '' ), $language );
+			$route['description'] = self::translate_route_description( $route, $language );
+			$localized_routes[]   = $route;
+		}
+		$routes = $localized_routes;
 
-        echo '<div class="bb-section">';
-        if (empty($routes)) {
-            echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.api.postman_missing')) . '</p>';
-            echo '</div>';
-            return;
-        }
+		echo '<div class="bb-section">';
+		if ( empty( $routes ) ) {
+			echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.api.postman_missing' ) ) . '</p>';
+			echo '</div>';
+			return;
+		}
 
-        $current_group = '';
-        foreach ($routes as $index => $route) {
-            $group = $route['group'] ?? 'General';
-            if ($group !== $current_group) {
-                if ($current_group !== '') {
-                    echo '</tbody></table></div>';
-                }
-                $current_group = $group;
-                echo '<div class="bb-api-group bb-card">';
-                echo '<h3>' . esc_html($group) . '</h3>';
-                echo '<table class="bb-api-table">';
-                echo '<thead><tr><th>' . esc_html(Localization::t($language, 'api_doc.table.method')) . '</th><th>' . esc_html(Localization::t($language, 'api_doc.table.path')) . '</th><th>' . esc_html(Localization::t($language, 'api_doc.table.description')) . '</th></tr></thead><tbody>';
-            }
-            $method = strtoupper((string) ($route['method'] ?? 'GET'));
-            $path = esc_html((string) ($route['path'] ?? $route['url'] ?? ''));
-            $desc = esc_html((string) ($route['description'] ?? ''));
-            echo '<tr data-route-index="' . esc_attr((string) $index) . '" onclick="window.bbOpenRoute && window.bbOpenRoute(this)" role="button" tabindex="0">';
-            echo '<td><span class="bb-api-method ' . esc_attr($method) . '">' . esc_html($method) . '</span></td>';
-            echo '<td class="bb-api-path">' . $path . '</td>';
-            echo '<td class="bb-api-desc">' . ($desc !== '' ? $desc : '-') . '</td>';
-            echo '</tr>';
-        }
-        if ($current_group !== '') {
-            echo '</tbody></table></div>';
-        }
-        echo '</div>';
+		$current_group = '';
+		foreach ( $routes as $index => $route ) {
+			$group = $route['group'] ?? 'General';
+			if ( $group !== $current_group ) {
+				if ( $current_group !== '' ) {
+					echo '</tbody></table></div>';
+				}
+				$current_group = $group;
+				echo '<div class="bb-api-group bb-card">';
+				echo '<h3>' . esc_html( $group ) . '</h3>';
+				echo '<table class="bb-api-table">';
+				echo '<thead><tr><th>' . esc_html( Localization::t( $language, 'api_doc.table.method' ) ) . '</th><th>' . esc_html( Localization::t( $language, 'api_doc.table.path' ) ) . '</th><th>' . esc_html( Localization::t( $language, 'api_doc.table.description' ) ) . '</th></tr></thead><tbody>';
+			}
+			$method = strtoupper( (string) ( $route['method'] ?? 'GET' ) );
+			$path   = esc_html( (string) ( $route['path'] ?? $route['url'] ?? '' ) );
+			$desc   = esc_html( (string) ( $route['description'] ?? '' ) );
+			echo '<tr data-route-index="' . esc_attr( (string) $index ) . '" onclick="window.bbOpenRoute && window.bbOpenRoute(this)" role="button" tabindex="0">';
+			echo '<td><span class="bb-api-method ' . esc_attr( $method ) . '">' . esc_html( $method ) . '</span></td>';
+			echo '<td class="bb-api-path">' . $path . '</td>';
+			echo '<td class="bb-api-desc">' . ( $desc !== '' ? $desc : '-' ) . '</td>';
+			echo '</tr>';
+		}
+		if ( $current_group !== '' ) {
+			echo '</tbody></table></div>';
+		}
+		echo '</div>';
 
-        echo '<div class="bb-modal" id="bb-api-modal" aria-hidden="true">';
-        echo '<div class="bb-modal-card">';
-        echo '<div class="bb-modal-header">';
-        echo '<h3 class="bb-modal-title" id="bb-api-modal-title">' . esc_html(Localization::t($language, 'plugin.api.route_details_title')) . '</h3>';
-        echo '<button class="bb-modal-close" type="button" aria-label="' . esc_attr(Localization::t($language, 'plugin.api.close')) . '">&times;</button>';
-        echo '</div>';
-        echo '<div id="bb-api-modal-body"></div>';
-        echo '</div></div>';
+		echo '<div class="bb-modal" id="bb-api-modal" aria-hidden="true">';
+		echo '<div class="bb-modal-card">';
+		echo '<div class="bb-modal-header">';
+		echo '<h3 class="bb-modal-title" id="bb-api-modal-title">' . esc_html( Localization::t( $language, 'plugin.api.route_details_title' ) ) . '</h3>';
+		echo '<button class="bb-modal-close" type="button" aria-label="' . esc_attr( Localization::t( $language, 'plugin.api.close' ) ) . '">&times;</button>';
+		echo '</div>';
+		echo '<div id="bb-api-modal-body"></div>';
+		echo '</div></div>';
 
-        echo '<script>';
-        $api_labels = [
-            'url' => Localization::t($language, 'plugin.api.url'),
-            'url_variables' => Localization::t($language, 'plugin.api.url_variables'),
-            'headers' => Localization::t($language, 'plugin.api.headers'),
-            'body_raw' => Localization::t($language, 'plugin.api.body_raw'),
-            'body_formdata' => Localization::t($language, 'plugin.api.body_formdata'),
-            'body_urlencoded' => Localization::t($language, 'plugin.api.body_urlencoded'),
-            'description' => Localization::t($language, 'plugin.api.description'),
-            'key' => Localization::t($language, 'api_doc.table.key'),
-            'value' => Localization::t($language, 'api_doc.table.value'),
-            'type' => Localization::t($language, 'api_doc.table.type'),
-        ];
-        echo 'window.bbRoutes = ' . wp_json_encode($routes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';';
-        echo 'window.bbApiLabels = ' . wp_json_encode($api_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';';
-        echo 'window.bbCloseModal = function(){' .
-            'var modal = document.getElementById("bb-api-modal");' .
-            'if(!modal){return;}' .
-            'modal.setAttribute("data-open","false");' .
-            'modal.setAttribute("aria-hidden","true");' .
-            '};';
-        echo 'window.bbOpenRoute = function(row){' .
-            'try{' .
-            'if(!row){return;}' .
-            'var index = row.getAttribute("data-route-index");' .
-            'var routes = window.bbRoutes || [];' .
-            'var route = routes[Number(index)];' .
-            'if(!route){return;}' .
-            'var modal = document.getElementById("bb-api-modal");' .
-            'var body = document.getElementById("bb-api-modal-body");' .
-            'var title = document.getElementById("bb-api-modal-title");' .
-            'var labels = window.bbApiLabels || {};' .
-            'if(!modal || !body || !title){return;}' .
-            'title.textContent = (route.method || "GET") + " " + (route.path || route.url || "");' .
-            'while(body.firstChild){body.removeChild(body.firstChild);}' .
-            'var makeSection = function(label, content){var wrap=document.createElement("div");wrap.className="bb-modal-section";' .
-            'var pill=document.createElement("div");pill.className="bb-pill";pill.textContent=label;wrap.appendChild(pill);' .
-            'wrap.appendChild(content);return wrap;};' .
-            'var codeBlock = function(text){var div=document.createElement("div");div.className="bb-code";div.textContent=text;return div;};' .
-            'var table = function(headers, rows){var table=document.createElement("table");table.className="bb-api-table";' .
-            'var thead=document.createElement("thead");var trh=document.createElement("tr");' .
-            'headers.forEach(function(h){var th=document.createElement("th");th.textContent=h;trh.appendChild(th);});' .
-            'thead.appendChild(trh);table.appendChild(thead);var tbody=document.createElement("tbody");' .
-            'if(!rows.length){var tr=document.createElement("tr");var td=document.createElement("td");td.colSpan=headers.length;td.textContent="-";tr.appendChild(td);tbody.appendChild(tr);}' .
-            'else{rows.forEach(function(row){var tr=document.createElement("tr");row.forEach(function(cell){var td=document.createElement("td");td.textContent=cell;tr.appendChild(td);});tbody.appendChild(tr);});}' .
-            'table.appendChild(tbody);return table;};' .
-            'body.appendChild(makeSection(labels.url || "URL", codeBlock(route.url || "")));' .
-            'var vars = (route.url || "").match(/\\{\\{(.*?)\\}\\}/g) || [];' .
-            'if(vars.length){var wrap=document.createElement("div");wrap.className="bb-pill-row";vars.forEach(function(v){var span=document.createElement("span");span.className="bb-pill";span.textContent=v.replace(/\\{|\\}/g,"");wrap.appendChild(span);});' .
-            'body.appendChild(makeSection(labels.url_variables || "URL variables", wrap));}' .
-            'var headers = Array.isArray(route.headers) ? route.headers : [];' .
-            'body.appendChild(makeSection(labels.headers || "Headers", table([labels.key || "Key", labels.value || "Value"], headers.map(function(h){return [h.key || "", h.value || ""];}))));' .
-            'if(route.body && route.body.mode === "raw" && route.body.raw){body.appendChild(makeSection(labels.body_raw || "Body (raw)", codeBlock(route.body.raw)));}' .
-            'else if(route.body && route.body.mode === "formdata"){var fields = Array.isArray(route.body.fields) ? route.body.fields : [];' .
-            'body.appendChild(makeSection(labels.body_formdata || "Body (form-data)", table([labels.key || "Key", labels.type || "Type", labels.value || "Value"], fields.map(function(f){return [f.key || "", f.type || "", f.value || ""];}))));}' .
-            'else if(route.body && route.body.mode === "urlencoded"){var fields2 = Array.isArray(route.body.fields) ? route.body.fields : [];' .
-            'body.appendChild(makeSection(labels.body_urlencoded || "Body (urlencoded)", table([labels.key || "Key", labels.value || "Value"], fields2.map(function(f){return [f.key || "", f.value || ""];}))));}' .
-            'if(route.description){var desc=document.createElement("div");desc.className="bb-api-desc";desc.textContent=route.description;body.appendChild(makeSection(labels.description || "Description", desc));}' .
-            'modal.setAttribute("data-open","true");modal.setAttribute("aria-hidden","false");' .
-            '}catch(err){if(window.console && console.error){console.error(err);} }' .
-            '};';
-        echo 'document.addEventListener("click", function(event){' .
-            'var target = event.target;' .
-            'if(target && target.classList && target.classList.contains("bb-modal-close")){window.bbCloseModal();return;}' .
-            'if(target && target.id === "bb-api-modal"){window.bbCloseModal();}' .
-            '});';
-        echo '</script>';
-    }
+		echo '<script>';
+		$api_labels = array(
+			'url'             => Localization::t( $language, 'plugin.api.url' ),
+			'url_variables'   => Localization::t( $language, 'plugin.api.url_variables' ),
+			'headers'         => Localization::t( $language, 'plugin.api.headers' ),
+			'body_raw'        => Localization::t( $language, 'plugin.api.body_raw' ),
+			'body_formdata'   => Localization::t( $language, 'plugin.api.body_formdata' ),
+			'body_urlencoded' => Localization::t( $language, 'plugin.api.body_urlencoded' ),
+			'description'     => Localization::t( $language, 'plugin.api.description' ),
+			'key'             => Localization::t( $language, 'api_doc.table.key' ),
+			'value'           => Localization::t( $language, 'api_doc.table.value' ),
+			'type'            => Localization::t( $language, 'api_doc.table.type' ),
+		);
+		echo 'window.bbRoutes = ' . wp_json_encode( $routes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';';
+		echo 'window.bbApiLabels = ' . wp_json_encode( $api_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';';
+		echo 'window.bbCloseModal = function(){' .
+			'var modal = document.getElementById("bb-api-modal");' .
+			'if(!modal){return;}' .
+			'modal.setAttribute("data-open","false");' .
+			'modal.setAttribute("aria-hidden","true");' .
+			'};';
+		echo 'window.bbOpenRoute = function(row){' .
+			'try{' .
+			'if(!row){return;}' .
+			'var index = row.getAttribute("data-route-index");' .
+			'var routes = window.bbRoutes || [];' .
+			'var route = routes[Number(index)];' .
+			'if(!route){return;}' .
+			'var modal = document.getElementById("bb-api-modal");' .
+			'var body = document.getElementById("bb-api-modal-body");' .
+			'var title = document.getElementById("bb-api-modal-title");' .
+			'var labels = window.bbApiLabels || {};' .
+			'if(!modal || !body || !title){return;}' .
+			'title.textContent = (route.method || "GET") + " " + (route.path || route.url || "");' .
+			'while(body.firstChild){body.removeChild(body.firstChild);}' .
+			'var makeSection = function(label, content){var wrap=document.createElement("div");wrap.className="bb-modal-section";' .
+			'var pill=document.createElement("div");pill.className="bb-pill";pill.textContent=label;wrap.appendChild(pill);' .
+			'wrap.appendChild(content);return wrap;};' .
+			'var codeBlock = function(text){var div=document.createElement("div");div.className="bb-code";div.textContent=text;return div;};' .
+			'var table = function(headers, rows){var table=document.createElement("table");table.className="bb-api-table";' .
+			'var thead=document.createElement("thead");var trh=document.createElement("tr");' .
+			'headers.forEach(function(h){var th=document.createElement("th");th.textContent=h;trh.appendChild(th);});' .
+			'thead.appendChild(trh);table.appendChild(thead);var tbody=document.createElement("tbody");' .
+			'if(!rows.length){var tr=document.createElement("tr");var td=document.createElement("td");td.colSpan=headers.length;td.textContent="-";tr.appendChild(td);tbody.appendChild(tr);}' .
+			'else{rows.forEach(function(row){var tr=document.createElement("tr");row.forEach(function(cell){var td=document.createElement("td");td.textContent=cell;tr.appendChild(td);});tbody.appendChild(tr);});}' .
+			'table.appendChild(tbody);return table;};' .
+			'body.appendChild(makeSection(labels.url || "URL", codeBlock(route.url || "")));' .
+			'var vars = (route.url || "").match(/\\{\\{(.*?)\\}\\}/g) || [];' .
+			'if(vars.length){var wrap=document.createElement("div");wrap.className="bb-pill-row";vars.forEach(function(v){var span=document.createElement("span");span.className="bb-pill";span.textContent=v.replace(/\\{|\\}/g,"");wrap.appendChild(span);});' .
+			'body.appendChild(makeSection(labels.url_variables || "URL variables", wrap));}' .
+			'var headers = Array.isArray(route.headers) ? route.headers : [];' .
+			'body.appendChild(makeSection(labels.headers || "Headers", table([labels.key || "Key", labels.value || "Value"], headers.map(function(h){return [h.key || "", h.value || ""];}))));' .
+			'if(route.body && route.body.mode === "raw" && route.body.raw){body.appendChild(makeSection(labels.body_raw || "Body (raw)", codeBlock(route.body.raw)));}' .
+			'else if(route.body && route.body.mode === "formdata"){var fields = Array.isArray(route.body.fields) ? route.body.fields : [];' .
+			'body.appendChild(makeSection(labels.body_formdata || "Body (form-data)", table([labels.key || "Key", labels.type || "Type", labels.value || "Value"], fields.map(function(f){return [f.key || "", f.type || "", f.value || ""];}))));}' .
+			'else if(route.body && route.body.mode === "urlencoded"){var fields2 = Array.isArray(route.body.fields) ? route.body.fields : [];' .
+			'body.appendChild(makeSection(labels.body_urlencoded || "Body (urlencoded)", table([labels.key || "Key", labels.value || "Value"], fields2.map(function(f){return [f.key || "", f.value || ""];}))));}' .
+			'if(route.description){var desc=document.createElement("div");desc.className="bb-api-desc";desc.textContent=route.description;body.appendChild(makeSection(labels.description || "Description", desc));}' .
+			'modal.setAttribute("data-open","true");modal.setAttribute("aria-hidden","false");' .
+			'}catch(err){if(window.console && console.error){console.error(err);} }' .
+			'};';
+		echo 'document.addEventListener("click", function(event){' .
+			'var target = event.target;' .
+			'if(target && target.classList && target.classList.contains("bb-modal-close")){window.bbCloseModal();return;}' .
+			'if(target && target.id === "bb-api-modal"){window.bbCloseModal();}' .
+			'});';
+		echo '</script>';
+	}
 
-    private static function render_user_tab(string $language): void
-    {
-        $asset_base = home_url('/wp-content/plugins/blueberry-rest-api/assets/user-docs');
-        $images = [
-            ['title' => Localization::t($language, 'plugin.user_doc.card_login'), 'file' => 'login.svg'],
-            ['title' => Localization::t($language, 'plugin.user_doc.card_plantations'), 'file' => 'plantations.svg'],
-            ['title' => Localization::t($language, 'plugin.user_doc.card_plantation_detail'), 'file' => 'plantation_detail.svg'],
-            ['title' => Localization::t($language, 'plugin.user_doc.card_visits'), 'file' => 'visits.svg'],
-            ['title' => Localization::t($language, 'plugin.user_doc.card_infrastructure'), 'file' => 'infrastructure.svg'],
-            ['title' => Localization::t($language, 'plugin.user_doc.card_analyses'), 'file' => 'analyses.svg'],
-        ];
+	private static function render_user_tab( string $language ): void {
+		$asset_base = home_url( '/wp-content/plugins/blueberry-rest-api/assets/user-docs' );
+		$images     = array(
+			array(
+				'title' => Localization::t( $language, 'plugin.user_doc.card_login' ),
+				'file'  => 'login.svg',
+			),
+			array(
+				'title' => Localization::t( $language, 'plugin.user_doc.card_plantations' ),
+				'file'  => 'plantations.svg',
+			),
+			array(
+				'title' => Localization::t( $language, 'plugin.user_doc.card_plantation_detail' ),
+				'file'  => 'plantation_detail.svg',
+			),
+			array(
+				'title' => Localization::t( $language, 'plugin.user_doc.card_visits' ),
+				'file'  => 'visits.svg',
+			),
+			array(
+				'title' => Localization::t( $language, 'plugin.user_doc.card_infrastructure' ),
+				'file'  => 'infrastructure.svg',
+			),
+			array(
+				'title' => Localization::t( $language, 'plugin.user_doc.card_analyses' ),
+				'file'  => 'analyses.svg',
+			),
+		);
 
-        echo '<div class="bb-section bb-card">';
-        echo '<h3>' . esc_html(Localization::t($language, 'plugin.user_doc_title')) . '</h3>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.user_doc_intro')) . '</p>';
-        echo '<ul>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.user_doc_step_login')) . '</li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.user_doc_step_select_plantation')) . '</li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.user_doc_step_send_email')) . '</li>';
-        echo '</ul>';
-        echo '</div>';
+		echo '<div class="bb-section bb-card">';
+		echo '<h3>' . esc_html( Localization::t( $language, 'plugin.user_doc_title' ) ) . '</h3>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.user_doc_intro' ) ) . '</p>';
+		echo '<ul>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.user_doc_step_login' ) ) . '</li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.user_doc_step_select_plantation' ) ) . '</li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.user_doc_step_send_email' ) ) . '</li>';
+		echo '</ul>';
+		echo '</div>';
 
-        echo '<div class="bb-section bb-doc-grid">';
-        foreach ($images as $image) {
-            echo '<div class="bb-doc-card">';
-            echo '<div class="bb-api-desc" style="margin-bottom:8px;">' . esc_html($image['title']) . '</div>';
-            echo '<img src="' . esc_url($asset_base . '/' . $image['file']) . '" alt="' . esc_attr($image['title']) . '" />';
-            echo '</div>';
-        }
-        echo '</div>';
-    }
+		echo '<div class="bb-section bb-doc-grid">';
+		foreach ( $images as $image ) {
+			echo '<div class="bb-doc-card">';
+			echo '<div class="bb-api-desc" style="margin-bottom:8px;">' . esc_html( $image['title'] ) . '</div>';
+			echo '<img src="' . esc_url( $asset_base . '/' . $image['file'] ) . '" alt="' . esc_attr( $image['title'] ) . '" />';
+			echo '</div>';
+		}
+		echo '</div>';
+	}
 
-    private static function render_tests_tab(string $language): void
-    {
-        $nonce = wp_create_nonce('blueberry_run_phpunit');
-        echo '<div class="bb-section bb-card">';
-        echo '<h3>' . esc_html(Localization::t($language, 'plugin.tests.phpunit_title')) . '</h3>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.tests.phpunit_description')) . '</p>';
-        echo '<button class="button button-primary" type="button" id="bb-run-phpunit" data-nonce="' . esc_attr($nonce) . '">' . esc_html(Localization::t($language, 'plugin.tests.run_button')) . '</button>';
-        echo '<div class="bb-test-summary" id="bb-test-summary"></div>';
-        echo '<div id="bb-test-table-wrap"></div>';
-        echo '<div style="margin-top:12px;" class="bb-test-output" id="bb-test-output">' . esc_html(Localization::t($language, 'plugin.tests.waiting')) . '</div>';
-        echo '</div>';
+	private static function render_tests_tab( string $language ): void {
+		$nonce = wp_create_nonce( 'blueberry_run_phpunit' );
+		echo '<div class="bb-section bb-card">';
+		echo '<h3>' . esc_html( Localization::t( $language, 'plugin.tests.phpunit_title' ) ) . '</h3>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.tests.phpunit_description' ) ) . '</p>';
+		echo '<button class="button button-primary" type="button" id="bb-run-phpunit" data-nonce="' . esc_attr( $nonce ) . '">' . esc_html( Localization::t( $language, 'plugin.tests.run_button' ) ) . '</button>';
+		echo '<div class="bb-test-summary" id="bb-test-summary"></div>';
+		echo '<div id="bb-test-table-wrap"></div>';
+		echo '<div style="margin-top:12px;" class="bb-test-output" id="bb-test-output">' . esc_html( Localization::t( $language, 'plugin.tests.waiting' ) ) . '</div>';
+		echo '</div>';
 
-        echo '<div class="bb-section bb-card">';
-        echo '<h3>' . esc_html(Localization::t($language, 'plugin.tests.coverage_title')) . '</h3>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.tests.coverage_description')) . '</p>';
-        echo '<div class="bb-coverage-summary" id="bb-coverage-summary"></div>';
-        echo '<div id="bb-coverage-table-wrap"></div>';
-        echo '<div class="bb-api-desc" id="bb-coverage-message" style="margin-top:8px;"></div>';
-        echo '</div>';
+		echo '<div class="bb-section bb-card">';
+		echo '<h3>' . esc_html( Localization::t( $language, 'plugin.tests.coverage_title' ) ) . '</h3>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.tests.coverage_description' ) ) . '</p>';
+		echo '<div class="bb-coverage-summary" id="bb-coverage-summary"></div>';
+		echo '<div id="bb-coverage-table-wrap"></div>';
+		echo '<div class="bb-api-desc" id="bb-coverage-message" style="margin-top:8px;"></div>';
+		echo '</div>';
 
-        echo '<div class="bb-section bb-card">';
-        echo '<h3>' . esc_html(Localization::t($language, 'plugin.tests.flutter_title')) . '</h3>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.tests.flutter_description')) . '</p>';
-        echo '<ol>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.flutter_step_open')) . '</li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.flutter_step_install')) . '</li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.flutter_step_run')) . '</li>';
-        echo '</ol>';
-        echo '<div class="bb-code">cd frontend' . "\n" . 'flutter pub get' . "\n" . 'flutter test</div>';
-        echo '</div>';
+		echo '<div class="bb-section bb-card">';
+		echo '<h3>' . esc_html( Localization::t( $language, 'plugin.tests.flutter_title' ) ) . '</h3>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.tests.flutter_description' ) ) . '</p>';
+		echo '<ol>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.flutter_step_open' ) ) . '</li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.flutter_step_install' ) ) . '</li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.flutter_step_run' ) ) . '</li>';
+		echo '</ol>';
+		echo '<div class="bb-code">cd frontend' . "\n" . 'flutter pub get' . "\n" . 'flutter test</div>';
+		echo '</div>';
 
-        echo '<div class="bb-section bb-card">';
-        echo '<h3>' . esc_html(Localization::t($language, 'plugin.tests.e2e_title')) . '</h3>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.tests.e2e_description')) . '</p>';
-        echo '<ol>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.e2e_step_start')) . ' <code>flutter run -d chrome --web-port=8085 --web-renderer html --enable-semantics</code></li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.e2e_step_terminal')) . '</li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.e2e_step_install')) . '</li>';
-        echo '<li>' . esc_html(Localization::t($language, 'plugin.tests.e2e_step_run')) . '</li>';
-        echo '</ol>';
-        echo '<div class="bb-code">cd frontend' . "\n" . 'flutter run -d chrome --web-port=8085 --web-renderer html --enable-semantics' . "\n\n" . 'cd e2e' . "\n" . 'npm install' . "\n" . 'npm run test:e2e</div>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.tests.e2e_hint_port')) . '</p>';
-        echo '<p class="bb-api-desc">' . esc_html(Localization::t($language, 'plugin.tests.e2e_hint_env')) . '</p>';
-        echo '</div>';
+		echo '<div class="bb-section bb-card">';
+		echo '<h3>' . esc_html( Localization::t( $language, 'plugin.tests.e2e_title' ) ) . '</h3>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.tests.e2e_description' ) ) . '</p>';
+		echo '<ol>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.e2e_step_start' ) ) . ' <code>flutter run -d chrome --web-port=8085 --web-renderer html --enable-semantics</code></li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.e2e_step_terminal' ) ) . '</li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.e2e_step_install' ) ) . '</li>';
+		echo '<li>' . esc_html( Localization::t( $language, 'plugin.tests.e2e_step_run' ) ) . '</li>';
+		echo '</ol>';
+		echo '<div class="bb-code">cd frontend' . "\n" . 'flutter run -d chrome --web-port=8085 --web-renderer html --enable-semantics' . "\n\n" . 'cd e2e' . "\n" . 'npm install' . "\n" . 'npm run test:e2e</div>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.tests.e2e_hint_port' ) ) . '</p>';
+		echo '<p class="bb-api-desc">' . esc_html( Localization::t( $language, 'plugin.tests.e2e_hint_env' ) ) . '</p>';
+		echo '</div>';
 
-        $test_labels = [
-            'running' => Localization::t($language, 'plugin.tests.running'),
-            'waiting' => Localization::t($language, 'plugin.tests.waiting'),
-            'no_output' => Localization::t($language, 'plugin.tests.no_output'),
-            'summary' => [
-                'status' => Localization::t($language, 'plugin.tests.summary.status'),
-                'tests' => Localization::t($language, 'plugin.tests.summary.tests'),
-                'assertions' => Localization::t($language, 'plugin.tests.summary.assertions'),
-                'failures' => Localization::t($language, 'plugin.tests.summary.failures'),
-                'errors' => Localization::t($language, 'plugin.tests.summary.errors'),
-                'skipped' => Localization::t($language, 'plugin.tests.summary.skipped'),
-                'warnings' => Localization::t($language, 'plugin.tests.summary.warnings'),
-                'risky' => Localization::t($language, 'plugin.tests.summary.risky'),
-                'time' => Localization::t($language, 'plugin.tests.summary.time'),
-            ],
-            'table' => [
-                'status' => Localization::t($language, 'plugin.tests.table.status'),
-                'test' => Localization::t($language, 'plugin.tests.table.test'),
-                'class' => Localization::t($language, 'plugin.tests.table.class'),
-                'time' => Localization::t($language, 'plugin.tests.table.time'),
-                'message' => Localization::t($language, 'plugin.tests.table.message'),
-            ],
-            'status' => [
-                'pass' => Localization::t($language, 'plugin.tests.status.pass'),
-                'fail' => Localization::t($language, 'plugin.tests.status.fail'),
-                'error' => Localization::t($language, 'plugin.tests.status.error'),
-                'skipped' => Localization::t($language, 'plugin.tests.status.skipped'),
-            ],
-            'coverage' => [
-                'status' => Localization::t($language, 'plugin.tests.coverage.status'),
-                'statements' => Localization::t($language, 'plugin.tests.coverage.statements'),
-                'covered' => Localization::t($language, 'plugin.tests.coverage.covered'),
-                'percent' => Localization::t($language, 'plugin.tests.coverage.percent'),
-                'file' => Localization::t($language, 'plugin.tests.coverage.file'),
-                'methods' => Localization::t($language, 'plugin.tests.coverage.methods'),
-                'branches' => Localization::t($language, 'plugin.tests.coverage.branches'),
-                'message' => Localization::t($language, 'plugin.tests.coverage.message'),
-                'not_available' => Localization::t($language, 'plugin.tests.coverage.not_available'),
-            ],
-        ];
-        $test_labels_json = wp_json_encode($test_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+		$test_labels      = array(
+			'running'   => Localization::t( $language, 'plugin.tests.running' ),
+			'waiting'   => Localization::t( $language, 'plugin.tests.waiting' ),
+			'no_output' => Localization::t( $language, 'plugin.tests.no_output' ),
+			'summary'   => array(
+				'status'     => Localization::t( $language, 'plugin.tests.summary.status' ),
+				'tests'      => Localization::t( $language, 'plugin.tests.summary.tests' ),
+				'assertions' => Localization::t( $language, 'plugin.tests.summary.assertions' ),
+				'failures'   => Localization::t( $language, 'plugin.tests.summary.failures' ),
+				'errors'     => Localization::t( $language, 'plugin.tests.summary.errors' ),
+				'skipped'    => Localization::t( $language, 'plugin.tests.summary.skipped' ),
+				'warnings'   => Localization::t( $language, 'plugin.tests.summary.warnings' ),
+				'risky'      => Localization::t( $language, 'plugin.tests.summary.risky' ),
+				'time'       => Localization::t( $language, 'plugin.tests.summary.time' ),
+			),
+			'table'     => array(
+				'status'  => Localization::t( $language, 'plugin.tests.table.status' ),
+				'test'    => Localization::t( $language, 'plugin.tests.table.test' ),
+				'class'   => Localization::t( $language, 'plugin.tests.table.class' ),
+				'time'    => Localization::t( $language, 'plugin.tests.table.time' ),
+				'message' => Localization::t( $language, 'plugin.tests.table.message' ),
+			),
+			'status'    => array(
+				'pass'    => Localization::t( $language, 'plugin.tests.status.pass' ),
+				'fail'    => Localization::t( $language, 'plugin.tests.status.fail' ),
+				'error'   => Localization::t( $language, 'plugin.tests.status.error' ),
+				'skipped' => Localization::t( $language, 'plugin.tests.status.skipped' ),
+			),
+			'coverage'  => array(
+				'status'        => Localization::t( $language, 'plugin.tests.coverage.status' ),
+				'statements'    => Localization::t( $language, 'plugin.tests.coverage.statements' ),
+				'covered'       => Localization::t( $language, 'plugin.tests.coverage.covered' ),
+				'percent'       => Localization::t( $language, 'plugin.tests.coverage.percent' ),
+				'file'          => Localization::t( $language, 'plugin.tests.coverage.file' ),
+				'methods'       => Localization::t( $language, 'plugin.tests.coverage.methods' ),
+				'branches'      => Localization::t( $language, 'plugin.tests.coverage.branches' ),
+				'message'       => Localization::t( $language, 'plugin.tests.coverage.message' ),
+				'not_available' => Localization::t( $language, 'plugin.tests.coverage.not_available' ),
+			),
+		);
+		$test_labels_json = wp_json_encode( $test_labels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 
-        echo <<<JS
+		echo <<<JS
 <script>
 (function(){
   const runBtn = document.getElementById("bb-run-phpunit");
@@ -1106,420 +1113,414 @@ SVG;
 })();
 </script>
 JS;
-    }
+	}
 
-    private static function load_postman_routes(): array
-    {
-        $path = BLUEBERRY_PLUGIN_DIR . '/assets/postman_collection.json';
-        if (!file_exists($path)) {
-            return [];
-        }
-        $contents = file_get_contents($path);
-        if ($contents === false) {
-            return [];
-        }
-        $collection = json_decode($contents, true);
-        if (!is_array($collection)) {
-            return [];
-        }
-        $items = $collection['item'] ?? [];
-        if (!is_array($items)) {
-            return [];
-        }
-        $routes = [];
-        self::flatten_postman_items($items, '', $routes);
-        return $routes;
-    }
+	private static function load_postman_routes(): array {
+		$path = BLUEBERRY_PLUGIN_DIR . '/assets/postman_collection.json';
+		if ( ! file_exists( $path ) ) {
+			return array();
+		}
+		$contents = file_get_contents( $path );
+		if ( $contents === false ) {
+			return array();
+		}
+		$collection = json_decode( $contents, true );
+		if ( ! is_array( $collection ) ) {
+			return array();
+		}
+		$items = $collection['item'] ?? array();
+		if ( ! is_array( $items ) ) {
+			return array();
+		}
+		$routes = array();
+		self::flatten_postman_items( $items, '', $routes );
+		return $routes;
+	}
 
-    private static function flatten_postman_items(array $items, string $group, array &$routes): void
-    {
-        foreach ($items as $item) {
-            if (!is_array($item)) {
-                continue;
-            }
-            if (isset($item['item']) && is_array($item['item'])) {
-                $next_group = $item['name'] ?? $group;
-                self::flatten_postman_items($item['item'], (string) $next_group, $routes);
-                continue;
-            }
-            $request = $item['request'] ?? null;
-            if (!is_array($request)) {
-                continue;
-            }
-            $url = self::postman_url_to_string($request['url'] ?? '');
-            $routes[] = [
-                'group' => $group !== '' ? $group : 'General',
-                'name' => (string) ($item['name'] ?? ''),
-                'method' => (string) ($request['method'] ?? 'GET'),
-                'url' => $url,
-                'path' => self::postman_path_from_url($url),
-                'headers' => self::normalize_postman_headers($request['header'] ?? []),
-                'body' => self::normalize_postman_body($request['body'] ?? []),
-                'description' => (string) ($item['description'] ?? $request['description'] ?? ''),
-            ];
-        }
-    }
+	private static function flatten_postman_items( array $items, string $group, array &$routes ): void {
+		foreach ( $items as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			if ( isset( $item['item'] ) && is_array( $item['item'] ) ) {
+				$next_group = $item['name'] ?? $group;
+				self::flatten_postman_items( $item['item'], (string) $next_group, $routes );
+				continue;
+			}
+			$request = $item['request'] ?? null;
+			if ( ! is_array( $request ) ) {
+				continue;
+			}
+			$url      = self::postman_url_to_string( $request['url'] ?? '' );
+			$routes[] = array(
+				'group'       => $group !== '' ? $group : 'General',
+				'name'        => (string) ( $item['name'] ?? '' ),
+				'method'      => (string) ( $request['method'] ?? 'GET' ),
+				'url'         => $url,
+				'path'        => self::postman_path_from_url( $url ),
+				'headers'     => self::normalize_postman_headers( $request['header'] ?? array() ),
+				'body'        => self::normalize_postman_body( $request['body'] ?? array() ),
+				'description' => (string) ( $item['description'] ?? $request['description'] ?? '' ),
+			);
+		}
+	}
 
-    private static function postman_url_to_string(mixed $url): string
-    {
-        if (is_string($url)) {
-            return $url;
-        }
-        if (is_array($url) && isset($url['raw'])) {
-            return (string) $url['raw'];
-        }
-        return '';
-    }
+	private static function postman_url_to_string( mixed $url ): string {
+		if ( is_string( $url ) ) {
+			return $url;
+		}
+		if ( is_array( $url ) && isset( $url['raw'] ) ) {
+			return (string) $url['raw'];
+		}
+		return '';
+	}
 
-    private static function postman_path_from_url(string $url): string
-    {
-        if ($url === '') {
-            return '';
-        }
-        $parts = explode('/wp-json', $url, 2);
-        if (count($parts) === 2) {
-            return '/wp-json' . $parts[1];
-        }
-        return $url;
-    }
+	private static function postman_path_from_url( string $url ): string {
+		if ( $url === '' ) {
+			return '';
+		}
+		$parts = explode( '/wp-json', $url, 2 );
+		if ( count( $parts ) === 2 ) {
+			return '/wp-json' . $parts[1];
+		}
+		return $url;
+	}
 
-    private static function normalize_postman_headers(mixed $headers): array
-    {
-        if (!is_array($headers)) {
-            return [];
-        }
-        $normalized = [];
-        foreach ($headers as $header) {
-            if (!is_array($header)) {
-                continue;
-            }
-            $normalized[] = [
-                'key' => (string) ($header['key'] ?? ''),
-                'value' => (string) ($header['value'] ?? ''),
-            ];
-        }
-        return $normalized;
-    }
+	private static function normalize_postman_headers( mixed $headers ): array {
+		if ( ! is_array( $headers ) ) {
+			return array();
+		}
+		$normalized = array();
+		foreach ( $headers as $header ) {
+			if ( ! is_array( $header ) ) {
+				continue;
+			}
+			$normalized[] = array(
+				'key'   => (string) ( $header['key'] ?? '' ),
+				'value' => (string) ( $header['value'] ?? '' ),
+			);
+		}
+		return $normalized;
+	}
 
-    private static function normalize_postman_body(mixed $body): array
-    {
-        if (!is_array($body)) {
-            return [];
-        }
-        $mode = (string) ($body['mode'] ?? '');
-        if ($mode === 'raw') {
-            return [
-                'mode' => 'raw',
-                'raw' => (string) ($body['raw'] ?? ''),
-            ];
-        }
-        if ($mode === 'formdata') {
-            $fields = [];
-            foreach (($body['formdata'] ?? []) as $field) {
-                if (!is_array($field)) {
-                    continue;
-                }
-                $fields[] = [
-                    'key' => (string) ($field['key'] ?? ''),
-                    'type' => (string) ($field['type'] ?? ''),
-                    'value' => (string) ($field['src'] ?? $field['value'] ?? ''),
-                ];
-            }
-            return [
-                'mode' => 'formdata',
-                'fields' => $fields,
-            ];
-        }
-        if ($mode === 'urlencoded') {
-            $fields = [];
-            foreach (($body['urlencoded'] ?? []) as $field) {
-                if (!is_array($field)) {
-                    continue;
-                }
-                $fields[] = [
-                    'key' => (string) ($field['key'] ?? ''),
-                    'value' => (string) ($field['value'] ?? ''),
-                ];
-            }
-            return [
-                'mode' => 'urlencoded',
-                'fields' => $fields,
-            ];
-        }
-        return [
-            'mode' => $mode,
-        ];
-    }
+	private static function normalize_postman_body( mixed $body ): array {
+		if ( ! is_array( $body ) ) {
+			return array();
+		}
+		$mode = (string) ( $body['mode'] ?? '' );
+		if ( $mode === 'raw' ) {
+			return array(
+				'mode' => 'raw',
+				'raw'  => (string) ( $body['raw'] ?? '' ),
+			);
+		}
+		if ( $mode === 'formdata' ) {
+			$fields = array();
+			foreach ( ( $body['formdata'] ?? array() ) as $field ) {
+				if ( ! is_array( $field ) ) {
+					continue;
+				}
+				$fields[] = array(
+					'key'   => (string) ( $field['key'] ?? '' ),
+					'type'  => (string) ( $field['type'] ?? '' ),
+					'value' => (string) ( $field['src'] ?? $field['value'] ?? '' ),
+				);
+			}
+			return array(
+				'mode'   => 'formdata',
+				'fields' => $fields,
+			);
+		}
+		if ( $mode === 'urlencoded' ) {
+			$fields = array();
+			foreach ( ( $body['urlencoded'] ?? array() ) as $field ) {
+				if ( ! is_array( $field ) ) {
+					continue;
+				}
+				$fields[] = array(
+					'key'   => (string) ( $field['key'] ?? '' ),
+					'value' => (string) ( $field['value'] ?? '' ),
+				);
+			}
+			return array(
+				'mode'   => 'urlencoded',
+				'fields' => $fields,
+			);
+		}
+		return array(
+			'mode' => $mode,
+		);
+	}
 
-    public static function run_phpunit(): void
-    {
-        $language = Localization::from_cookie();
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => Localization::t($language, 'plugin.tests.unauthorized')], 403);
-        }
-        check_ajax_referer('blueberry_run_phpunit');
+	public static function run_phpunit(): void {
+		$language = Localization::from_cookie();
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => Localization::t( $language, 'plugin.tests.unauthorized' ) ), 403 );
+		}
+		check_ajax_referer( 'blueberry_run_phpunit' );
 
-        $cwd = BLUEBERRY_PLUGIN_DIR;
-        $binary = $cwd . '/vendor/bin/phpunit';
-        if (!file_exists($binary)) {
-            wp_send_json_error(['message' => Localization::t($language, 'plugin.tests.phpunit_not_found')], 404);
-        }
-        $junit_path = wp_tempnam('blueberry-phpunit');
-        $coverage_path = null;
-        $coverage_enabled = extension_loaded('xdebug') || extension_loaded('pcov');
-        if ($coverage_enabled) {
-            $coverage_path = wp_tempnam('blueberry-coverage');
-            if ($coverage_path) {
-                @unlink($coverage_path);
-            }
-        }
-        if ($junit_path) {
-            @unlink($junit_path);
-        }
-        $cmd = $binary . ' --do-not-cache-result --colors=never';
-        if ($junit_path) {
-            $cmd .= ' --log-junit ' . escapeshellarg($junit_path);
-        }
-        if ($coverage_enabled && $coverage_path) {
-            $cmd .= ' --coverage-clover ' . escapeshellarg($coverage_path);
-        }
+		$cwd    = BLUEBERRY_PLUGIN_DIR;
+		$binary = $cwd . '/vendor/bin/phpunit';
+		if ( ! file_exists( $binary ) ) {
+			wp_send_json_error( array( 'message' => Localization::t( $language, 'plugin.tests.phpunit_not_found' ) ), 404 );
+		}
+		$junit_path       = wp_tempnam( 'blueberry-phpunit' );
+		$coverage_path    = null;
+		$coverage_enabled = extension_loaded( 'xdebug' ) || extension_loaded( 'pcov' );
+		if ( $coverage_enabled ) {
+			$coverage_path = wp_tempnam( 'blueberry-coverage' );
+			if ( $coverage_path ) {
+				@unlink( $coverage_path );
+			}
+		}
+		if ( $junit_path ) {
+			@unlink( $junit_path );
+		}
+		$cmd = $binary . ' --do-not-cache-result --colors=never';
+		if ( $junit_path ) {
+			$cmd .= ' --log-junit ' . escapeshellarg( $junit_path );
+		}
+		if ( $coverage_enabled && $coverage_path ) {
+			$cmd .= ' --coverage-clover ' . escapeshellarg( $coverage_path );
+		}
 
-        $descriptor = [
-            1 => ['pipe', 'w'],
-            2 => ['pipe', 'w'],
-        ];
-        $env = $_ENV;
-        if (!isset($env['PATH'])) {
-            $env['PATH'] = getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin';
-        }
-        $env['XDEBUG_MODE'] = 'coverage';
-        $process = proc_open($cmd, $descriptor, $pipes, $cwd, $env);
-        if (!is_resource($process)) {
-            wp_send_json_error(['message' => Localization::t($language, 'plugin.tests.phpunit_unable')], 500);
-        }
+		$descriptor = array(
+			1 => array( 'pipe', 'w' ),
+			2 => array( 'pipe', 'w' ),
+		);
+		$env        = $_ENV;
+		if ( ! isset( $env['PATH'] ) ) {
+			$env['PATH'] = getenv( 'PATH' ) ?: '/usr/local/bin:/usr/bin:/bin';
+		}
+		$env['XDEBUG_MODE'] = 'coverage';
+		$process            = proc_open( $cmd, $descriptor, $pipes, $cwd, $env );
+		if ( ! is_resource( $process ) ) {
+			wp_send_json_error( array( 'message' => Localization::t( $language, 'plugin.tests.phpunit_unable' ) ), 500 );
+		}
 
-        $output = stream_get_contents($pipes[1]);
-        $error = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $exit = proc_close($process);
+		$output = stream_get_contents( $pipes[1] );
+		$error  = stream_get_contents( $pipes[2] );
+		fclose( $pipes[1] );
+		fclose( $pipes[2] );
+		$exit = proc_close( $process );
 
-        $combined = trim((string) $output . "\n" . (string) $error);
-        if ($combined === '') {
-            $combined = Localization::t($language, 'plugin.tests.no_output_returned');
-        }
-        $results = [];
-        if ($junit_path && file_exists($junit_path) && filesize($junit_path) > 0) {
-            $results = self::parse_junit_report($junit_path);
-            @unlink($junit_path);
-        }
-        $coverage = [];
-        if ($coverage_enabled && $coverage_path && file_exists($coverage_path) && filesize($coverage_path) > 0) {
-            $coverage = self::parse_coverage_report($coverage_path);
-            @unlink($coverage_path);
-        } elseif (!$coverage_enabled) {
-            $coverage = [
-                'message' => Localization::t($language, 'plugin.tests.coverage.not_available'),
-            ];
-        }
-        wp_send_json_success([
-            'output' => $combined,
-            'exit_code' => $exit,
-            'results' => $results,
-            'coverage' => $coverage,
-        ]);
-    }
+		$combined = trim( (string) $output . "\n" . (string) $error );
+		if ( $combined === '' ) {
+			$combined = Localization::t( $language, 'plugin.tests.no_output_returned' );
+		}
+		$results = array();
+		if ( $junit_path && file_exists( $junit_path ) && filesize( $junit_path ) > 0 ) {
+			$results = self::parse_junit_report( $junit_path );
+			@unlink( $junit_path );
+		}
+		$coverage = array();
+		if ( $coverage_enabled && $coverage_path && file_exists( $coverage_path ) && filesize( $coverage_path ) > 0 ) {
+			$coverage = self::parse_coverage_report( $coverage_path );
+			@unlink( $coverage_path );
+		} elseif ( ! $coverage_enabled ) {
+			$coverage = array(
+				'message' => Localization::t( $language, 'plugin.tests.coverage.not_available' ),
+			);
+		}
+		wp_send_json_success(
+			array(
+				'output'    => $combined,
+				'exit_code' => $exit,
+				'results'   => $results,
+				'coverage'  => $coverage,
+			)
+		);
+	}
 
-    private static function parse_junit_report(string $path): array
-    {
-        if (!file_exists($path) || !function_exists('simplexml_load_file')) {
-            return [];
-        }
-        $xml = simplexml_load_file($path);
-        if ($xml === false) {
-            return [];
-        }
+	private static function parse_junit_report( string $path ): array {
+		if ( ! file_exists( $path ) || ! function_exists( 'simplexml_load_file' ) ) {
+			return array();
+		}
+		$xml = simplexml_load_file( $path );
+		if ( $xml === false ) {
+			return array();
+		}
 
-        $summary = [
-            'tests' => 0,
-            'assertions' => 0,
-            'failures' => 0,
-            'errors' => 0,
-            'skipped' => 0,
-            'warnings' => 0,
-            'risky' => 0,
-            'time' => 0,
-            'status' => 'pass',
-        ];
+		$summary = array(
+			'tests'      => 0,
+			'assertions' => 0,
+			'failures'   => 0,
+			'errors'     => 0,
+			'skipped'    => 0,
+			'warnings'   => 0,
+			'risky'      => 0,
+			'time'       => 0,
+			'status'     => 'pass',
+		);
 
-        $root_name = $xml->getName();
-        if ($root_name === 'testsuites') {
-            $summary['tests'] = (int) ($xml['tests'] ?? 0);
-            $summary['assertions'] = (int) ($xml['assertions'] ?? 0);
-            $summary['failures'] = (int) ($xml['failures'] ?? 0);
-            $summary['errors'] = (int) ($xml['errors'] ?? 0);
-            $summary['skipped'] = (int) ($xml['skipped'] ?? 0);
-            $summary['warnings'] = (int) ($xml['warnings'] ?? 0);
-            $summary['risky'] = (int) ($xml['risky'] ?? 0);
-            $summary['time'] = (float) ($xml['time'] ?? 0);
-        } elseif ($root_name === 'testsuite') {
-            $summary['tests'] = (int) ($xml['tests'] ?? 0);
-            $summary['assertions'] = (int) ($xml['assertions'] ?? 0);
-            $summary['failures'] = (int) ($xml['failures'] ?? 0);
-            $summary['errors'] = (int) ($xml['errors'] ?? 0);
-            $summary['skipped'] = (int) ($xml['skipped'] ?? 0);
-            $summary['warnings'] = (int) ($xml['warnings'] ?? 0);
-            $summary['risky'] = (int) ($xml['risky'] ?? 0);
-            $summary['time'] = (float) ($xml['time'] ?? 0);
-        }
+		$root_name = $xml->getName();
+		if ( $root_name === 'testsuites' ) {
+			$summary['tests']      = (int) ( $xml['tests'] ?? 0 );
+			$summary['assertions'] = (int) ( $xml['assertions'] ?? 0 );
+			$summary['failures']   = (int) ( $xml['failures'] ?? 0 );
+			$summary['errors']     = (int) ( $xml['errors'] ?? 0 );
+			$summary['skipped']    = (int) ( $xml['skipped'] ?? 0 );
+			$summary['warnings']   = (int) ( $xml['warnings'] ?? 0 );
+			$summary['risky']      = (int) ( $xml['risky'] ?? 0 );
+			$summary['time']       = (float) ( $xml['time'] ?? 0 );
+		} elseif ( $root_name === 'testsuite' ) {
+			$summary['tests']      = (int) ( $xml['tests'] ?? 0 );
+			$summary['assertions'] = (int) ( $xml['assertions'] ?? 0 );
+			$summary['failures']   = (int) ( $xml['failures'] ?? 0 );
+			$summary['errors']     = (int) ( $xml['errors'] ?? 0 );
+			$summary['skipped']    = (int) ( $xml['skipped'] ?? 0 );
+			$summary['warnings']   = (int) ( $xml['warnings'] ?? 0 );
+			$summary['risky']      = (int) ( $xml['risky'] ?? 0 );
+			$summary['time']       = (float) ( $xml['time'] ?? 0 );
+		}
 
-        $cases = [];
-        $case_nodes = $xml->xpath('//testcase');
-        if (is_array($case_nodes)) {
-            foreach ($case_nodes as $case) {
-                $status = 'pass';
-                $message = '';
-                $type = '';
+		$cases      = array();
+		$case_nodes = $xml->xpath( '//testcase' );
+		if ( is_array( $case_nodes ) ) {
+			foreach ( $case_nodes as $case ) {
+				$status  = 'pass';
+				$message = '';
+				$type    = '';
 
-                if (isset($case->failure)) {
-                    $status = 'fail';
-                    $type = 'failure';
-                    $node = $case->failure[0];
-                    $message = (string) ($node['message'] ?? '');
-                    if ($message === '') {
-                        $message = trim((string) $node);
-                    }
-                } elseif (isset($case->error)) {
-                    $status = 'error';
-                    $type = 'error';
-                    $node = $case->error[0];
-                    $message = (string) ($node['message'] ?? '');
-                    if ($message === '') {
-                        $message = trim((string) $node);
-                    }
-                } elseif (isset($case->skipped)) {
-                    $status = 'skipped';
-                    $type = 'skipped';
-                    $node = $case->skipped[0];
-                    $message = (string) ($node['message'] ?? '');
-                    if ($message === '') {
-                        $message = trim((string) $node);
-                    }
-                }
+				if ( isset( $case->failure ) ) {
+					$status  = 'fail';
+					$type    = 'failure';
+					$node    = $case->failure[0];
+					$message = (string) ( $node['message'] ?? '' );
+					if ( $message === '' ) {
+						$message = trim( (string) $node );
+					}
+				} elseif ( isset( $case->error ) ) {
+					$status  = 'error';
+					$type    = 'error';
+					$node    = $case->error[0];
+					$message = (string) ( $node['message'] ?? '' );
+					if ( $message === '' ) {
+						$message = trim( (string) $node );
+					}
+				} elseif ( isset( $case->skipped ) ) {
+					$status  = 'skipped';
+					$type    = 'skipped';
+					$node    = $case->skipped[0];
+					$message = (string) ( $node['message'] ?? '' );
+					if ( $message === '' ) {
+						$message = trim( (string) $node );
+					}
+				}
 
-                $cases[] = [
-                    'name' => (string) ($case['name'] ?? ''),
-                    'class_name' => (string) ($case['classname'] ?? $case['class'] ?? ''),
-                    'status' => $status,
-                    'time' => (string) ($case['time'] ?? ''),
-                    'message' => $message,
-                    'type' => $type,
-                ];
-            }
-        }
+				$cases[] = array(
+					'name'       => (string) ( $case['name'] ?? '' ),
+					'class_name' => (string) ( $case['classname'] ?? $case['class'] ?? '' ),
+					'status'     => $status,
+					'time'       => (string) ( $case['time'] ?? '' ),
+					'message'    => $message,
+					'type'       => $type,
+				);
+			}
+		}
 
-        if ($summary['tests'] === 0 && count($cases) > 0) {
-            $summary['tests'] = count($cases);
-        }
-        if ($summary['failures'] + $summary['errors'] > 0) {
-            $summary['status'] = 'fail';
-        }
+		if ( $summary['tests'] === 0 && count( $cases ) > 0 ) {
+			$summary['tests'] = count( $cases );
+		}
+		if ( $summary['failures'] + $summary['errors'] > 0 ) {
+			$summary['status'] = 'fail';
+		}
 
-        return [
-            'summary' => $summary,
-            'cases' => $cases,
-        ];
-    }
+		return array(
+			'summary' => $summary,
+			'cases'   => $cases,
+		);
+	}
 
-    private static function parse_coverage_report(string $path): array
-    {
-        if (!file_exists($path) || !function_exists('simplexml_load_file')) {
-            return [];
-        }
-        $xml = simplexml_load_file($path);
-        if ($xml === false) {
-            return [];
-        }
+	private static function parse_coverage_report( string $path ): array {
+		if ( ! file_exists( $path ) || ! function_exists( 'simplexml_load_file' ) ) {
+			return array();
+		}
+		$xml = simplexml_load_file( $path );
+		if ( $xml === false ) {
+			return array();
+		}
 
-        $project = $xml->project ?? null;
-        if (!$project) {
-            return [];
-        }
+		$project = $xml->project ?? null;
+		if ( ! $project ) {
+			return array();
+		}
 
-        $overall_metrics = $project->metrics ?? null;
-        $overall = [
-            'statements' => 0,
-            'covered' => 0,
-            'percent' => 0,
-            'methods' => 0,
-            'covered_methods' => 0,
-            'branches' => 0,
-            'covered_branches' => 0,
-        ];
+		$overall_metrics = $project->metrics ?? null;
+		$overall         = array(
+			'statements'       => 0,
+			'covered'          => 0,
+			'percent'          => 0,
+			'methods'          => 0,
+			'covered_methods'  => 0,
+			'branches'         => 0,
+			'covered_branches' => 0,
+		);
 
-        if ($overall_metrics) {
-            $overall['statements'] = (int) ($overall_metrics['statements'] ?? 0);
-            $overall['covered'] = (int) ($overall_metrics['coveredstatements'] ?? 0);
-            $overall['methods'] = (int) ($overall_metrics['methods'] ?? 0);
-            $overall['covered_methods'] = (int) ($overall_metrics['coveredmethods'] ?? 0);
-            $overall['branches'] = (int) ($overall_metrics['conditionals'] ?? 0);
-            $overall['covered_branches'] = (int) ($overall_metrics['coveredconditionals'] ?? 0);
-            $overall['percent'] = $overall['statements'] > 0
-                ? round(($overall['covered'] / $overall['statements']) * 100, 2)
-                : 0;
-        }
+		if ( $overall_metrics ) {
+			$overall['statements']       = (int) ( $overall_metrics['statements'] ?? 0 );
+			$overall['covered']          = (int) ( $overall_metrics['coveredstatements'] ?? 0 );
+			$overall['methods']          = (int) ( $overall_metrics['methods'] ?? 0 );
+			$overall['covered_methods']  = (int) ( $overall_metrics['coveredmethods'] ?? 0 );
+			$overall['branches']         = (int) ( $overall_metrics['conditionals'] ?? 0 );
+			$overall['covered_branches'] = (int) ( $overall_metrics['coveredconditionals'] ?? 0 );
+			$overall['percent']          = $overall['statements'] > 0
+				? round( ( $overall['covered'] / $overall['statements'] ) * 100, 2 )
+				: 0;
+		}
 
-        $files = [];
-        foreach ($project->file as $file) {
-            $metrics = $file->metrics ?? null;
-            if (!$metrics) {
-                continue;
-            }
-            $statements = (int) ($metrics['statements'] ?? 0);
-            $covered = (int) ($metrics['coveredstatements'] ?? 0);
-            $percent = $statements > 0 ? round(($covered / $statements) * 100, 2) : 0;
-            $file_name = (string) ($file['name'] ?? '');
-            if ($file_name !== '' && defined('BLUEBERRY_PLUGIN_DIR')) {
-                $prefix = rtrim(BLUEBERRY_PLUGIN_DIR, '/') . '/';
-                if (strpos($file_name, $prefix) === 0) {
-                    $file_name = substr($file_name, strlen($prefix));
-                }
-            }
-            $files[] = [
-                'file' => $file_name,
-                'statements' => $statements,
-                'covered' => $covered,
-                'percent' => $percent,
-                'methods' => (int) ($metrics['methods'] ?? 0),
-                'covered_methods' => (int) ($metrics['coveredmethods'] ?? 0),
-                'branches' => (int) ($metrics['conditionals'] ?? 0),
-                'covered_branches' => (int) ($metrics['coveredconditionals'] ?? 0),
-            ];
-        }
+		$files = array();
+		foreach ( $project->file as $file ) {
+			$metrics = $file->metrics ?? null;
+			if ( ! $metrics ) {
+				continue;
+			}
+			$statements = (int) ( $metrics['statements'] ?? 0 );
+			$covered    = (int) ( $metrics['coveredstatements'] ?? 0 );
+			$percent    = $statements > 0 ? round( ( $covered / $statements ) * 100, 2 ) : 0;
+			$file_name  = (string) ( $file['name'] ?? '' );
+			if ( $file_name !== '' && defined( 'BLUEBERRY_PLUGIN_DIR' ) ) {
+				$prefix = rtrim( BLUEBERRY_PLUGIN_DIR, '/' ) . '/';
+				if ( strpos( $file_name, $prefix ) === 0 ) {
+					$file_name = substr( $file_name, strlen( $prefix ) );
+				}
+			}
+			$files[] = array(
+				'file'             => $file_name,
+				'statements'       => $statements,
+				'covered'          => $covered,
+				'percent'          => $percent,
+				'methods'          => (int) ( $metrics['methods'] ?? 0 ),
+				'covered_methods'  => (int) ( $metrics['coveredmethods'] ?? 0 ),
+				'branches'         => (int) ( $metrics['conditionals'] ?? 0 ),
+				'covered_branches' => (int) ( $metrics['coveredconditionals'] ?? 0 ),
+			);
+		}
 
-        usort($files, static function ($a, $b) {
-            return ($a['percent'] ?? 0) <=> ($b['percent'] ?? 0);
-        });
+		usort(
+			$files,
+			static function ( $a, $b ) {
+				return ( $a['percent'] ?? 0 ) <=> ( $b['percent'] ?? 0 );
+			}
+		);
 
-        return [
-            'overall' => $overall,
-            'files' => $files,
-        ];
-    }
+		return array(
+			'overall' => $overall,
+			'files'   => $files,
+		);
+	}
 
-    private static function text_row(string $label, string $name, string $value, string $placeholder): void
-    {
-        echo '<tr>';
-        echo '<th scope="row"><label for="' . esc_attr($name) . '">' . esc_html($label) . '</label></th>';
-        echo '<td><input name="' . esc_attr($name) . '" id="' . esc_attr($name) . '" type="text" class="regular-text" value="' . esc_attr($value) . '" placeholder="' . esc_attr($placeholder) . '" /></td>';
-        echo '</tr>';
-    }
+	private static function text_row( string $label, string $name, string $value, string $placeholder ): void {
+		echo '<tr>';
+		echo '<th scope="row"><label for="' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th>';
+		echo '<td><input name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" type="text" class="regular-text" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '" /></td>';
+		echo '</tr>';
+	}
 
-    private static function password_row(string $label, string $name, string $value): void
-    {
-        echo '<tr>';
-        echo '<th scope="row"><label for="' . esc_attr($name) . '">' . esc_html($label) . '</label></th>';
-        echo '<td><input name="' . esc_attr($name) . '" id="' . esc_attr($name) . '" type="password" class="regular-text" value="' . esc_attr($value) . '" /></td>';
-        echo '</tr>';
-    }
+	private static function password_row( string $label, string $name, string $value ): void {
+		echo '<tr>';
+		echo '<th scope="row"><label for="' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th>';
+		echo '<td><input name="' . esc_attr( $name ) . '" id="' . esc_attr( $name ) . '" type="password" class="regular-text" value="' . esc_attr( $value ) . '" /></td>';
+		echo '</tr>';
+	}
 }

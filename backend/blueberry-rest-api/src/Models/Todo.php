@@ -6,14 +6,14 @@ namespace Blueberry\Models;
 
 use Dbout\WpOrm\Orm\AbstractModel;
 
-class Todo extends AbstractModel
-{
-    protected $table = 'blueberry_todos';
-    protected $primaryKey = 'id';
-    public $timestamps = true;
+class Todo extends AbstractModel {
 
-    protected $fillable = [
-        'name',
-        'wp_user',
-    ];
+	protected $table      = 'blueberry_todos';
+	protected $primaryKey = 'id';
+	public $timestamps    = true;
+
+	protected $fillable = array(
+		'name',
+		'wp_user',
+	);
 }

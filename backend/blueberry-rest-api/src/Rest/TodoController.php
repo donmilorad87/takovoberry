@@ -6,9 +6,9 @@ namespace Blueberry\Rest;
 
 use Blueberry\Models\Todo;
 
-class TodoController extends ResourceController
-{
-    protected static string $model = Todo::class;
-    protected static array $fillable = ['name'];
-    protected static array $requiredOnCreate = ['name'];
+class TodoController extends ResourceController {
+
+	protected static string $model           = Todo::class;
+	protected static array $fillable         = array( 'name' );
+	protected static array $requiredOnCreate = array( 'name' );
 }

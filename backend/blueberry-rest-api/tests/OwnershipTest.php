@@ -12,56 +12,64 @@ use PHPUnit\Framework\TestCase;
 use WP_Error;
 use WP_REST_Request;
 
-final class OwnershipTest extends TestCase
-{
-    protected function setUp(): void
-    {
-        parent::setUp();
-        FakePlantation::$data = [];
-        FakeVisit::$data = [];
-    }
+final class OwnershipTest extends TestCase {
 
-    public function test_index_rejects_unknown_plantation(): void
-    {
-        FakePlantation::$data = [
-            ['id' => 1, 'wp_user' => 10],
-        ];
+	protected function setUp(): void {
+		parent::setUp();
+		FakePlantation::$data = array();
+		FakeVisit::$data      = array();
+	}
 
-        $request = new WP_REST_Request();
-        $request->set_header('authorization', 'Bearer ' . Jwt::issue(10)['token']);
-        $request['plantation_id'] = 999;
+	public function test_index_rejects_unknown_plantation(): void {
+		FakePlantation::$data = array(
+			array(
+				'id'      => 1,
+				'wp_user' => 10,
+			),
+		);
 
-        $result = TestVisitController::index($request);
+		$request = new WP_REST_Request();
+		$request->set_header( 'authorization', 'Bearer ' . Jwt::issue( 10 )['token'] );
+		$request['plantation_id'] = 999;
 
-        $this->assertInstanceOf(WP_Error::class, $result);
-        $this->assertSame('plantation_not_found', $result->get_error_code());
-    }
+		$result = TestVisitController::index( $request );
 
-    public function test_index_returns_items_for_owned_plantation(): void
-    {
-        FakePlantation::$data = [
-            ['id' => 1, 'wp_user' => 10],
-        ];
-        FakeVisit::$data = [
-            ['id' => 5, 'plantation_id' => 1, 'wp_user' => 10, 'date' => '2026-01-10'],
-        ];
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'plantation_not_found', $result->get_error_code() );
+	}
 
-        $request = new WP_REST_Request();
-        $request->set_header('authorization', 'Bearer ' . Jwt::issue(10)['token']);
-        $request['plantation_id'] = 1;
+	public function test_index_returns_items_for_owned_plantation(): void {
+		FakePlantation::$data = array(
+			array(
+				'id'      => 1,
+				'wp_user' => 10,
+			),
+		);
+		FakeVisit::$data      = array(
+			array(
+				'id'            => 5,
+				'plantation_id' => 1,
+				'wp_user'       => 10,
+				'date'          => '2026-01-10',
+			),
+		);
 
-        $result = TestVisitController::index($request);
+		$request = new WP_REST_Request();
+		$request->set_header( 'authorization', 'Bearer ' . Jwt::issue( 10 )['token'] );
+		$request['plantation_id'] = 1;
 
-        $this->assertIsArray($result);
-        $this->assertCount(1, $result);
-        $this->assertSame(5, $result[0]['id']);
-    }
+		$result = TestVisitController::index( $request );
+
+		$this->assertIsArray( $result );
+		$this->assertCount( 1, $result );
+		$this->assertSame( 5, $result[0]['id'] );
+	}
 }
 
-final class TestVisitController extends ResourceController
-{
-    protected static string $model = FakeVisit::class;
-    protected static string $plantationModel = FakePlantation::class;
-    protected static ?string $plantationParam = 'plantation_id';
-    protected static array $fillable = ['date'];
+final class TestVisitController extends ResourceController {
+
+	protected static string $model            = FakeVisit::class;
+	protected static string $plantationModel  = FakePlantation::class;
+	protected static ?string $plantationParam = 'plantation_id';
+	protected static array $fillable          = array( 'date' );
 }

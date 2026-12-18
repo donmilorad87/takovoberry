@@ -6,19 +6,19 @@ namespace Blueberry\Models;
 
 use Dbout\WpOrm\Orm\AbstractModel;
 
-class Visit extends AbstractModel
-{
-    protected $table = 'blueberry_visits';
-    protected $primaryKey = 'id';
-    public $timestamps = true;
+class Visit extends AbstractModel {
 
-    protected $fillable = [
-        'plantation_id',
-        'date',
-        'phenophase',
-        'image',
-        'todo',
-        'note',
-        'wp_user',
-    ];
+	protected $table      = 'blueberry_visits';
+	protected $primaryKey = 'id';
+	public $timestamps    = true;
+
+	protected $fillable = array(
+		'plantation_id',
+		'date',
+		'phenophase',
+		'image',
+		'todo',
+		'note',
+		'wp_user',
+	);
 }

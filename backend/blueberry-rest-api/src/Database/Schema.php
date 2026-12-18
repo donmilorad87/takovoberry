@@ -4,23 +4,22 @@ declare(strict_types=1);
 
 namespace Blueberry\Database;
 
-final class Schema
-{
-    /**
-     * Create or update all plugin tables on activation.
-     */
-    public static function create_tables(): void
-    {
-        global $wpdb;
+final class Schema {
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	/**
+	 * Create or update all plugin tables on activation.
+	 */
+	public static function create_tables(): void {
+		global $wpdb;
 
-        $charset_collate = $wpdb->get_charset_collate();
-        $prefix = $wpdb->prefix . 'blueberry_';
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-        $tables = [];
+		$charset_collate = $wpdb->get_charset_collate();
+		$prefix          = $wpdb->prefix . 'blueberry_';
 
-        $tables[] = "CREATE TABLE {$prefix}plantations (
+		$tables = array();
+
+		$tables[] = "CREATE TABLE {$prefix}plantations (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             name TEXT NOT NULL,
             geo_location TEXT NULL,
@@ -36,7 +35,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}todos (
+		$tables[] = "CREATE TABLE {$prefix}todos (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             name TEXT NOT NULL,
             wp_user BIGINT(20) UNSIGNED NOT NULL,
@@ -46,7 +45,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}visits (
+		$tables[] = "CREATE TABLE {$prefix}visits (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             plantation_id BIGINT(20) UNSIGNED NOT NULL,
             date TEXT NULL,
@@ -62,7 +61,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}infrastructure (
+		$tables[] = "CREATE TABLE {$prefix}infrastructure (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             plantation_id BIGINT(20) UNSIGNED NOT NULL,
             name TEXT NOT NULL,
@@ -76,7 +75,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}transactions (
+		$tables[] = "CREATE TABLE {$prefix}transactions (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             plantation_id BIGINT(20) UNSIGNED NOT NULL,
             date TEXT NULL,
@@ -91,7 +90,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}water_analyses (
+		$tables[] = "CREATE TABLE {$prefix}water_analyses (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             plantation_id BIGINT(20) UNSIGNED NOT NULL,
             url TEXT NULL,
@@ -104,7 +103,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}soil_analyses (
+		$tables[] = "CREATE TABLE {$prefix}soil_analyses (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             plantation_id BIGINT(20) UNSIGNED NOT NULL,
             url TEXT NULL,
@@ -117,7 +116,7 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}sap_analyses (
+		$tables[] = "CREATE TABLE {$prefix}sap_analyses (
             id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
             plantation_id BIGINT(20) UNSIGNED NOT NULL,
             url TEXT NULL,
@@ -130,16 +129,16 @@ final class Schema
             KEY wp_user (wp_user)
         ) {$charset_collate};";
 
-        $tables[] = "CREATE TABLE {$prefix}settings (
+		$tables[] = "CREATE TABLE {$prefix}settings (
             setting_key VARCHAR(191) NOT NULL,
             setting_value LONGTEXT NULL,
             updated_at DATETIME NULL,
             PRIMARY KEY  (setting_key)
         ) {$charset_collate};";
 
-        // dbDelta handles create/alter operations idempotently.
-        foreach ($tables as $sql) {
-            dbDelta($sql);
-        }
-    }
+		// dbDelta handles create/alter operations idempotently.
+		foreach ( $tables as $sql ) {
+			dbDelta( $sql );
+		}
+	}
 }

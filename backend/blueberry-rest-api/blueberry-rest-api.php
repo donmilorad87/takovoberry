@@ -8,19 +8,19 @@
 
 declare(strict_types=1);
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
-define('BLUEBERRY_PLUGIN_FILE', __FILE__);
+define( 'BLUEBERRY_PLUGIN_FILE', __FILE__ );
 
-define('BLUEBERRY_PLUGIN_DIR', __DIR__);
+define( 'BLUEBERRY_PLUGIN_DIR', __DIR__ );
 
 $autoload = BLUEBERRY_PLUGIN_DIR . '/vendor/autoload.php';
-if (file_exists($autoload)) {
-    require_once $autoload;
+if ( file_exists( $autoload ) ) {
+	require_once $autoload;
 }
 
-if (class_exists('Blueberry\\Plugin')) {
-    Blueberry\Plugin::init();
+if ( class_exists( 'Blueberry\\Plugin' ) ) {
+	Blueberry\Plugin::init();
 }

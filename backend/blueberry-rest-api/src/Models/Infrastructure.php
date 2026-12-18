@@ -6,17 +6,17 @@ namespace Blueberry\Models;
 
 use Dbout\WpOrm\Orm\AbstractModel;
 
-class Infrastructure extends AbstractModel
-{
-    protected $table = 'blueberry_infrastructure';
-    protected $primaryKey = 'id';
-    public $timestamps = true;
+class Infrastructure extends AbstractModel {
 
-    protected $fillable = [
-        'plantation_id',
-        'name',
-        'quantity',
-        'image',
-        'wp_user',
-    ];
+	protected $table      = 'blueberry_infrastructure';
+	protected $primaryKey = 'id';
+	public $timestamps    = true;
+
+	protected $fillable = array(
+		'plantation_id',
+		'name',
+		'quantity',
+		'image',
+		'wp_user',
+	);
 }

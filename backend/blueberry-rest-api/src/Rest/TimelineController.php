@@ -13,132 +13,134 @@ use Blueberry\Support\Localization;
 use WP_Error;
 use WP_REST_Request;
 
-class TimelineController
-{
-    /**
-     * Aggregates visits and analyses into a unified timeline.
-     */
-    public static string $plantationModel = Plantation::class;
-    public static string $visitModel = Visit::class;
-    public static string $waterAnalysisModel = WaterAnalysis::class;
-    public static string $soilAnalysisModel = SoilAnalysis::class;
-    public static string $sapAnalysisModel = SapAnalysis::class;
+class TimelineController {
 
-    public static function timeline(WP_REST_Request $request): array|WP_Error
-    {
-        $language = Localization::from_request($request);
-        $user_id = Auth::user_id_from_request($request);
-        if (is_wp_error($user_id)) {
-            return $user_id;
-        }
+	/**
+	 * Aggregates visits and analyses into a unified timeline.
+	 */
+	public static string $plantationModel    = Plantation::class;
+	public static string $visitModel         = Visit::class;
+	public static string $waterAnalysisModel = WaterAnalysis::class;
+	public static string $soilAnalysisModel  = SoilAnalysis::class;
+	public static string $sapAnalysisModel   = SapAnalysis::class;
 
-        $plantation_id = (int) ($request['plantation_id'] ?? 0);
-        if ($plantation_id <= 0) {
-            return new WP_Error(
-                'invalid_request',
-                Localization::t($language, 'api.plantation_id_required'),
-                ['status' => 400]
-            );
-        }
+	public static function timeline( WP_REST_Request $request ): array|WP_Error {
+		$language = Localization::from_request( $request );
+		$user_id  = Auth::user_id_from_request( $request );
+		if ( is_wp_error( $user_id ) ) {
+			return $user_id;
+		}
 
-        $plantation_model = self::$plantationModel;
-        $plantation = $plantation_model::query()
-            ->where('id', $plantation_id)
-            ->where('wp_user', $user_id)
-            ->first();
+		$plantation_id = (int) ( $request['plantation_id'] ?? 0 );
+		if ( $plantation_id <= 0 ) {
+			return new WP_Error(
+				'invalid_request',
+				Localization::t( $language, 'api.plantation_id_required' ),
+				array( 'status' => 400 )
+			);
+		}
 
-        if (!$plantation) {
-            return new WP_Error(
-                'plantation_not_found',
-                Localization::t($language, 'api.plantation_not_found'),
-                ['status' => 404]
-            );
-        }
+		$plantation_model = self::$plantationModel;
+		$plantation       = $plantation_model::query()
+			->where( 'id', $plantation_id )
+			->where( 'wp_user', $user_id )
+			->first();
 
-        $events = [];
+		if ( ! $plantation ) {
+			return new WP_Error(
+				'plantation_not_found',
+				Localization::t( $language, 'api.plantation_not_found' ),
+				array( 'status' => 404 )
+			);
+		}
 
-        // Visits
-        $visit_model = self::$visitModel;
-        $visits = $visit_model::query()
-            ->where('plantation_id', $plantation_id)
-            ->where('wp_user', $user_id)
-            ->get();
+		$events = array();
 
-        foreach ($visits as $visit) {
-            $events[] = [
-                'type' => 'visit',
-                'date' => (string) $visit->date,
-                'id' => (int) $visit->id,
-                'payload' => [
-                    'phenophase' => $visit->phenophase ?? null,
-                    'note' => $visit->note ?? null,
-                    'image' => $visit->image ?? null,
-                    'todo' => $visit->todo ?? null,
-                ],
-            ];
-        }
+		// Visits
+		$visit_model = self::$visitModel;
+		$visits      = $visit_model::query()
+			->where( 'plantation_id', $plantation_id )
+			->where( 'wp_user', $user_id )
+			->get();
 
-        // Water analyses
-        $water_model = self::$waterAnalysisModel;
-        $water = $water_model::query()
-            ->where('plantation_id', $plantation_id)
-            ->where('wp_user', $user_id)
-            ->get();
+		foreach ( $visits as $visit ) {
+			$events[] = array(
+				'type'    => 'visit',
+				'date'    => (string) $visit->date,
+				'id'      => (int) $visit->id,
+				'payload' => array(
+					'phenophase' => $visit->phenophase ?? null,
+					'note'       => $visit->note ?? null,
+					'image'      => $visit->image ?? null,
+					'todo'       => $visit->todo ?? null,
+				),
+			);
+		}
 
-        foreach ($water as $item) {
-            $events[] = [
-                'type' => 'water_analysis',
-                'date' => (string) $item->date,
-                'id' => (int) $item->id,
-                'payload' => [
-                    'url' => $item->url,
-                ],
-            ];
-        }
+		// Water analyses
+		$water_model = self::$waterAnalysisModel;
+		$water       = $water_model::query()
+			->where( 'plantation_id', $plantation_id )
+			->where( 'wp_user', $user_id )
+			->get();
 
-        // Soil analyses
-        $soil_model = self::$soilAnalysisModel;
-        $soil = $soil_model::query()
-            ->where('plantation_id', $plantation_id)
-            ->where('wp_user', $user_id)
-            ->get();
+		foreach ( $water as $item ) {
+			$events[] = array(
+				'type'    => 'water_analysis',
+				'date'    => (string) $item->date,
+				'id'      => (int) $item->id,
+				'payload' => array(
+					'url' => $item->url,
+				),
+			);
+		}
 
-        foreach ($soil as $item) {
-            $events[] = [
-                'type' => 'soil_analysis',
-                'date' => (string) $item->date,
-                'id' => (int) $item->id,
-                'payload' => [
-                    'url' => $item->url,
-                ],
-            ];
-        }
+		// Soil analyses
+		$soil_model = self::$soilAnalysisModel;
+		$soil       = $soil_model::query()
+			->where( 'plantation_id', $plantation_id )
+			->where( 'wp_user', $user_id )
+			->get();
 
-        // SAP analyses
-        $sap_model = self::$sapAnalysisModel;
-        $sap = $sap_model::query()
-            ->where('plantation_id', $plantation_id)
-            ->where('wp_user', $user_id)
-            ->get();
+		foreach ( $soil as $item ) {
+			$events[] = array(
+				'type'    => 'soil_analysis',
+				'date'    => (string) $item->date,
+				'id'      => (int) $item->id,
+				'payload' => array(
+					'url' => $item->url,
+				),
+			);
+		}
 
-        foreach ($sap as $item) {
-            $events[] = [
-                'type' => 'sap_analysis',
-                'date' => (string) $item->date,
-                'id' => (int) $item->id,
-                'payload' => [
-                    'url' => $item->url,
-                ],
-            ];
-        }
+		// SAP analyses
+		$sap_model = self::$sapAnalysisModel;
+		$sap       = $sap_model::query()
+			->where( 'plantation_id', $plantation_id )
+			->where( 'wp_user', $user_id )
+			->get();
 
-        // Sort by date descending for the timeline view.
-        usort($events, function (array $a, array $b): int {
-            $aTime = strtotime($a['date'] ?? '') ?: 0;
-            $bTime = strtotime($b['date'] ?? '') ?: 0;
-            return $bTime <=> $aTime;
-        });
+		foreach ( $sap as $item ) {
+			$events[] = array(
+				'type'    => 'sap_analysis',
+				'date'    => (string) $item->date,
+				'id'      => (int) $item->id,
+				'payload' => array(
+					'url' => $item->url,
+				),
+			);
+		}
 
-        return $events;
-    }
+		// Sort by date descending for the timeline view.
+		usort(
+			$events,
+			function ( array $a, array $b ): int {
+				$aTime = strtotime( $a['date'] ?? '' ) ?: 0;
+				$bTime = strtotime( $b['date'] ?? '' ) ?: 0;
+				return $bTime <=> $aTime;
+			}
+		);
+
+		return $events;
+	}
 }

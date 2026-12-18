@@ -10,21 +10,21 @@ use Blueberry\Rest\Routes;
 use Blueberry\Support\Mailer;
 use Blueberry\Support\MailLogger;
 
-final class Plugin
-{
-    /**
-     * Bootstrap the plugin hooks (DB schema, REST routes, mailer, admin UI).
-     */
-    public static function init(): void
-    {
+final class Plugin {
 
+	/**
+	 * Bootstrap the plugin hooks (DB schema, REST routes, mailer, admin UI).
+	 */
+	public static function init(): void {
 
-    register_activation_hook(BLUEBERRY_PLUGIN_FILE, [Schema::class, 'create_tables']);
+		register_activation_hook( BLUEBERRY_PLUGIN_FILE, array( Schema::class, 'create_tables' ) );
 
-add_action('admin_enqueue_scripts', function () {
+		add_action(
+			'admin_enqueue_scripts',
+			function () {
 
-    // Your ORIGINAL colored SVG (keep your fills)
-    $svg = <<<'SVG'
+				// Your ORIGINAL colored SVG (keep your fills)
+				$svg = <<<'SVG'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="327.71 25.99 266.16 223.37">
   <path fill="#4765AD" d="M422.33,156.99c0-38.78,24.44-71.88,58.69-84.93c-12.95-27.21-40.6-46.07-72.72-46.07  c-44.51,0-80.59,36.08-80.59,80.59c0,44.51,36.08,80.58,80.59,80.58c6.36,0,12.53-0.81,18.47-2.21  C423.92,176.14,422.33,166.75,422.33,156.99z"/>
   <path fill="#4765AD" d="M593.87,156.99c0,44.5-36.08,80.58-80.58,80.58c-44.5,0-80.58-36.08-80.58-80.58  c0-44.51,36.08-80.58,80.58-80.58C557.79,76.41,593.87,112.49,593.87,156.99z"/>
@@ -35,11 +35,11 @@ add_action('admin_enqueue_scripts', function () {
 </svg>
 SVG;
 
-    $svg = preg_replace('/\s+/', ' ', trim($svg));
-    $dataUri = 'data:image/svg+xml;base64,' . base64_encode($svg);
+				$svg     = preg_replace( '/\s+/', ' ', trim( $svg ) );
+				$dataUri = 'data:image/svg+xml;base64,' . base64_encode( $svg );
 
-    // Inject JS that replaces WP's svg-background with our own <img>
-    $js = 'document.addEventListener("DOMContentLoaded", function () {
+				// Inject JS that replaces WP's svg-background with our own <img>
+				$js = 'document.addEventListener("DOMContentLoaded", function () {
         var li = document.querySelector("#adminmenu li.toplevel_page_blueberry-dashboard");
         if (!li) return;
         var wrap = li.querySelector(".wp-menu-image");
@@ -51,29 +51,31 @@ SVG;
         wrap.style.background = "none";
 
         // Insert our own IMG (full-color, not rewritten)
-        wrap.innerHTML = \'<img src="' . esc_js($dataUri) . '" alt="" aria-hidden="true" />\';
-    });';
+            wrap.innerHTML = \'<img src="' . esc_js( $dataUri ) . '" alt="" aria-hidden="true" />\';
+        });';
 
-    wp_add_inline_script('jquery-core', $js); // jquery-core is always present in admin
-});
+				wp_add_inline_script( 'jquery-core', $js ); // jquery-core is always present in admin
+			}
+		);
 
-add_action('admin_head', function () {
-    echo '<style>
+		add_action(
+			'admin_head',
+			function () {
+				echo '<style>
       #adminmenu li.toplevel_page_blueberry-dashboard .wp-menu-image img{
         width:21px;height:21px;
         padding:6px 0;
         display:block;
         margin:0 auto;
       }
-    </style>';
-});
+        </style>';
+			}
+		);
 
-        add_action('rest_api_init', [Routes::class, 'register']);
-        add_action('phpmailer_init', [Mailer::class, 'configure']);
-        add_action('wp_mail_failed', [MailLogger::class, 'logFailure']);
-        add_action('admin_menu', [Dashboard::class, 'register']);
-        add_action('wp_ajax_blueberry_run_phpunit', [Dashboard::class, 'run_phpunit']);
-
-
-    }
+		add_action( 'rest_api_init', array( Routes::class, 'register' ) );
+		add_action( 'phpmailer_init', array( Mailer::class, 'configure' ) );
+		add_action( 'wp_mail_failed', array( MailLogger::class, 'logFailure' ) );
+		add_action( 'admin_menu', array( Dashboard::class, 'register' ) );
+		add_action( 'wp_ajax_blueberry_run_phpunit', array( Dashboard::class, 'run_phpunit' ) );
+	}
 }
