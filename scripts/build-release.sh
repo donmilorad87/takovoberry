@@ -17,7 +17,7 @@ mkdir -p "$target"
 
 # Tracked + new-but-not-ignored files, so a local build matches what CI builds from a checkout.
 git -C "$plugin_src" ls-files --cached --others --exclude-standard -z \
-	| grep -zv -e '^tests/' -e '^phpunit\.xml' \
+	| grep -zv -e '^tests/' -e '^phpunit\.xml' -e '^phpcs\.xml' -e '^phpstan\.neon' \
 	| rsync -a --from0 --files-from=- "$plugin_src/" "$target/"
 
 composer install --working-dir="$target" --no-dev --optimize-autoloader --classmap-authoritative \

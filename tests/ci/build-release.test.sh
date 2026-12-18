@@ -23,6 +23,7 @@ check "runtime dependency (mpdf) is installed"       test -d "$plugin/vendor/mpd
 check "dev dependencies (phpunit) are left out"      test ! -e "$plugin/vendor/phpunit"
 check "tests are left out"                           test ! -e "$plugin/tests"
 check "phpunit.xml is left out"                      test ! -e "$plugin/phpunit.xml"
+check "lint configs are left out"                   test ! -e "$plugin/phpcs.xml.dist" -a ! -e "$plugin/phpstan.neon.dist"
 check "nothing outside the plugin is bundled"        test "$(ls "$out/release")" = blueberry-rest-api
 check "bundle autoloader loads plugin classes"       php -r "require '$plugin/vendor/autoload.php'; exit(class_exists('Blueberry\\\\Support\\\\Jwt') ? 0 : 1);"
 
