@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -18,8 +19,9 @@ Future<void> main() async {
   await themeController.load();
   final languageController = LanguageController();
   await languageController.load();
-  // Allow self-signed TLS during local development when explicitly enabled.
-  if (AppConfig.allowInsecureCerts) {
+  // Allow self-signed TLS during local development when explicitly enabled; never in a release build,
+  // because .env is bundled as an asset and a dev .env would turn certificate checks off for every host.
+  if (AppConfig.allowInsecureCerts && !kReleaseMode) {
     HttpOverrides.global = _InsecureHttpOverrides();
   }
   runApp(

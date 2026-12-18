@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,8 @@ class SessionStore {
 
     try {
       return UserSession.fromJson(raw);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('SessionStore: stored session is unreadable: $error');
       return null;
     }
   }
@@ -40,7 +42,8 @@ class SessionStore {
   Future<String?> _readSecure(String key) async {
     try {
       return await _secureStorage.read(key: key);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('SessionStore: secure storage read failed: $error');
       return null;
     }
   }
@@ -49,7 +52,8 @@ class SessionStore {
     try {
       await _secureStorage.write(key: key, value: value);
       return true;
-    } catch (_) {
+    } catch (error) {
+      debugPrint('SessionStore: secure storage write failed: $error');
       return false;
     }
   }
@@ -57,8 +61,8 @@ class SessionStore {
   Future<void> _deleteSecure(String key) async {
     try {
       await _secureStorage.delete(key: key);
-    } catch (_) {
-      // ignore
+    } catch (error) {
+      debugPrint('SessionStore: secure storage delete failed: $error');
     }
   }
 
@@ -66,7 +70,8 @@ class SessionStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(key);
-    } catch (_) {
+    } catch (error) {
+      debugPrint('SessionStore: preferences read failed: $error');
       return null;
     }
   }
