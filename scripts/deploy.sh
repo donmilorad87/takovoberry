@@ -109,7 +109,8 @@ if [[ "$state" == installed ]]; then
 	maintenance=on
 
 	echo "▶ WordPress core update"
-	remote "$wp core update && $wp core version --extra"
+	# core update lifts maintenance mode itself when it finishes: turn it back on for the plugin rsync.
+	remote "$wp core update && $wp core version --extra && { $wp maintenance-mode is-active || $wp maintenance-mode activate; }"
 else
 	echo "▶ Installing WordPress (first deploy)"
 	remote "
@@ -153,7 +154,7 @@ remote "
 
 if [[ "$maintenance" == on ]]; then
 	echo "▶ Maintenance mode off"
-	remote "$wp maintenance-mode deactivate"
+	remote "if $wp maintenance-mode is-active; then $wp maintenance-mode deactivate; fi"
 	maintenance=off
 fi
 
