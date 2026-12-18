@@ -47,7 +47,7 @@ backend/blueberry-rest-api/     the WordPress plugin — the whole backend (REST
   ├── tests/                    PHPUnit unit tests + tests/integration/wordpress_container_test.sh
   └── composer.json / .lock     PHP dependencies — composer.lock IS committed (CI and deploys install exactly it); vendor/ never is
 frontend/                       Flutter app
-e2e/                            Playwright tests for the Flutter web build (run by hand, see 3.4)
+e2e/                            Playwright tests for the Flutter web build (run by hand, see 3.5)
 docker/ + docker-compose.yml    local stack: MySQL, WordPress (PHP-FPM 8.5), nginx, phpMyAdmin, Flutter toolchain
 package.json                    the release version (`npm version patch|minor|major`); no dependencies
 .github/workflows/ci-cd.yml     the CI/CD pipeline
@@ -200,7 +200,22 @@ docker compose up -d db wordpress nginx phpmyadmin
 
 Against your running local stack instead: `CURL_CA_BUNDLE=docker/nginx/certs/localhost.crt BASE_URL=https://localhost:9443/wp-json/blueberry/v1 WP_USER=<login> WP_PASS=<password> backend/blueberry-rest-api/tests/integration/wordpress_container_test.sh`.
 
-### 3.3 Pipeline script tests
+### 3.3 Test groups (one feature at a time)
+
+`tests/groups.json` splits the PHPUnit and Playwright tests by feature: `auth`, `ownership`, `settings`, `timeline`.
+`scripts/test-groups.mjs` runs them (no dependencies):
+
+```bash
+npm run test:groups -- --list                 # groups and file counts
+npm run test:groups -- --check                # fails if a test file is in no group (CI runs it)
+npm run test:groups -- timeline               # that group, PHPUnit + Playwright
+npm run test:groups -- timeline --kind=e2e    # only its Playwright specs (Flutter web build on localhost:8085)
+```
+
+In CI, a manual run (Actions → CI/CD → Run workflow) takes `test_groups` (`all` or e.g. `auth,timeline`) for PHPUnit;
+the WordPress integration test always runs, and pushes, PRs and release tags always run everything.
+
+### 3.4 Pipeline script tests
 
 ```bash
 tests/ci/check-release.test.sh   # the release rules (section 8)
@@ -208,7 +223,7 @@ tests/ci/npm-version.test.sh     # npm version bumps package.json + plugin heade
 tests/ci/build-release.test.sh   # the deploy bundle holds exactly what production needs
 ```
 
-### 3.4 Flutter
+### 3.5 Flutter
 
 `cd frontend && flutter test` for unit/widget tests. The Playwright tests in `e2e/` drive the Flutter **web** build and are run by hand (`docs/testing.md`); they are not part of the pipeline.
 
@@ -446,6 +461,26 @@ Then watch **Actions → 🚀 Release v1.1.0**. The run summary shows the releas
 | 9 | Smoke test | `/wp-json/blueberry/v1` must answer with the `blueberry/v1` namespace, a login with bad credentials must get **401**, and `/wp-config.php` must not show its source |
 
 A typical release (code change, same WordPress version) is in maintenance for a few seconds.
+
+### Deploy without the tests (deploy-only flag)
+
+For a release whose code is already tested (a text change, a hotfix that cannot wait), the pipeline can skip every
+test job and only check the tag, build and deploy. Two ways to set the flag:
+
+```bash
+# 1. In the release commit's message: the tag's run sees it
+npm version patch -m "%s [deploy-only]"
+git push origin master --follow-tags
+
+# 2. Redeploying an existing tag by hand (or tick "Deploy only" in Actions → CI/CD → Run workflow)
+gh workflow run ci-cd.yml --ref v1.1.0 -f deploy_only=true
+```
+
+The release check (🏷️) still runs, and a failed build still stops the deploy. Nothing tests that release: use the
+flag only for changes the tests already passed on.
+
+The Flutter app is not part of this pipeline (it is built by hand, see 2.6): a release here is always web code only
+(WordPress and the plugin), so there is no separate flag for the apps.
 
 ### Redeploy a release
 

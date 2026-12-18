@@ -1,0 +1,36 @@
+{
+	"groups": {
+		"auth": {
+			"description": "Login (JWT), the login screen",
+			"php": [
+				"backend/blueberry-rest-api/tests/AuthTest.php"
+			],
+			"e2e": [
+				"e2e/tests/login.spec.ts"
+			]
+		},
+		"ownership": {
+			"description": "Every record belongs to its user: no reading or changing another user's data",
+			"php": [
+				"backend/blueberry-rest-api/tests/OwnershipTest.php"
+			]
+		},
+		"settings": {
+			"description": "Admin settings: mail (SMTP) and the JWT secret",
+			"php": [
+				"backend/blueberry-rest-api/tests/SettingsTest.php"
+			]
+		},
+		"timeline": {
+			"description": "Plantations, visits, analyses, the timeline and its e-mails",
+			"php": [
+				"backend/blueberry-rest-api/tests/TimelineTest.php"
+			],
+			"e2e": [
+				"e2e/tests/email-flow.spec.ts",
+				"e2e/tests/timeline-email.spec.ts",
+				"e2e/tests/analysis-email.spec.ts"
+			]
+		}
+	}
+}

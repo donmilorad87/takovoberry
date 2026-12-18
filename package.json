@@ -7,6 +7,7 @@
     "version": "node scripts/sync-plugin-version.mjs && git add backend/blueberry-rest-api/blueberry-rest-api.php",
     "test": "cd backend/blueberry-rest-api && vendor/bin/phpunit",
     "test:integration": "scripts/ci/integration-test.sh",
+    "test:groups": "node scripts/test-groups.mjs",
     "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh && tests/ci/build-release.test.sh"
   }
 }
