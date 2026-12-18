@@ -1,0 +1,15 @@
+# szepeviktor/phpstan-wordpress is auto-loaded by phpstan/extension-installer.
+
+parameters:
+    # Enforced floor (0 errors, no baseline); raise it as the code gets typed.
+    level: 3
+
+    bootstrapFiles:
+        - vendor/autoload.php
+
+    paths:
+        - blueberry-rest-api.php
+        - src
+
+    universalObjectCratesClasses:
+        - WP_REST_Request

@@ -1,0 +1,64 @@
+<?xml version="1.0"?>
+<ruleset name="Blueberry REST API — WordPress Coding Standards">
+	<description>WPCS for the plugin (modelled on the WordPress theme repo's ruleset).</description>
+
+	<arg value="ps"/>
+	<arg name="basepath" value="./"/>
+	<arg name="parallel" value="8"/>
+	<arg name="extensions" value="php"/>
+	<arg name="cache" value=".phpcs.cache"/>
+
+	<file>.</file>
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+
+	<rule ref="WordPress-Core"/>
+	<rule ref="WordPress-Extra"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="blueberry-rest-api"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="blueberry"/>
+				<element value="Blueberry"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- PSR-4 autoloaded classes: ClassName.php, which the WordPress file-name sniff cannot accept. -->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>*/src/*</exclude-pattern>
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+
+	<!-- Tests run without WordPress: stubbed $wpdb, raw filesystem on temp dirs, PHPUnit naming. -->
+	<rule ref="WordPress.NamingConventions.ValidVariableName">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.ValidFunctionName">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="Generic.Classes.DuplicateClassName.Found">
+		<exclude-pattern>*/tests/bootstrap.php</exclude-pattern>
+	</rule>
+
+	<config name="minimum_supported_wp_version" value="6.5"/>
+</ruleset>

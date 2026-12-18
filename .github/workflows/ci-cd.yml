@@ -135,6 +135,42 @@ jobs:
           scripts/ci/summary.sh "npm version" "${{ steps.npm-version.outcome }}" npm-version.ci.log
           scripts/ci/summary.sh "Release bundle" "${{ steps.bundle-rules.outcome }}" bundle-rules.ci.log
 
+  lint:
+    name: 🧹 Lint (PHPStan + PHPCS)
+    # Not a dependency of the release: PHPCS is report-only, PHPStan (level 3, no baseline) must stay at 0 errors.
+    if: ${{ !(inputs.deploy_only || contains(github.event.head_commit.message, '[deploy-only]')) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mysqli, gd, mbstring, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: composer install --no-interaction --no-progress
+
+      - name: PHPStan
+        id: phpstan
+        run: npm run --silent lint:phpstan 2>&1 | tee phpstan.ci.log
+
+      - name: PHPCS (WordPress Coding Standards, report-only)
+        id: phpcs
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: (cd "$PLUGIN_DIR" && vendor/bin/phpcs --report=summary) 2>&1 | tee phpcs.ci.log
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🧹 Lint" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "PHPStan" "${{ steps.phpstan.outcome }}" phpstan.ci.log
+          scripts/ci/summary.sh "PHPCS (report-only)" "${{ steps.phpcs.outcome }}" phpcs.ci.log
+
   integration:
     name: 🔗 WordPress integration
     # Skipped by the deploy-only flag (see the header).

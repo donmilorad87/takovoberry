@@ -223,6 +223,18 @@ tests/ci/npm-version.test.sh     # npm version bumps package.json + plugin heade
 tests/ci/build-release.test.sh   # the deploy bundle holds exactly what production needs
 ```
 
+### 3.4b Lint (coding standard)
+
+The plugin follows the WordPress Coding Standards (`backend/blueberry-rest-api/phpcs.xml.dist`, tabs, see `.editorconfig`)
+and PHPStan level 3 with the WordPress stubs (`phpstan.neon.dist`). Both are composer dev dependencies of the plugin:
+
+```bash
+npm run lint          # PHPStan (must be 0 errors), then PHPCS
+npm run lint:fix      # phpcbf: auto-fixes PHPCS formatting
+```
+
+CI runs them in the 🧹 Lint job: PHPStan fails the run, PHPCS is report-only until the remaining hand-fix findings are gone.
+
 ### 3.5 Flutter
 
 `cd frontend && flutter test` for unit/widget tests. The Playwright tests in `e2e/` drive the Flutter **web** build and are run by hand (`docs/testing.md`); they are not part of the pipeline.

@@ -8,6 +8,10 @@
     "test": "cd backend/blueberry-rest-api && vendor/bin/phpunit",
     "test:integration": "scripts/ci/integration-test.sh",
     "test:groups": "node scripts/test-groups.mjs",
-    "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh && tests/ci/build-release.test.sh"
+    "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh && tests/ci/build-release.test.sh",
+    "lint": "npm run lint:phpstan && npm run lint:phpcs",
+    "lint:phpstan": "cd backend/blueberry-rest-api && vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
+    "lint:phpcs": "cd backend/blueberry-rest-api && vendor/bin/phpcs",
+    "lint:fix": "cd backend/blueberry-rest-api && vendor/bin/phpcbf"
   }
 }
