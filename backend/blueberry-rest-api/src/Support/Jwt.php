@@ -50,7 +50,8 @@ final class Jwt
         }
 
         $now = time();
-        if (isset($payload['exp']) && $payload['exp'] < $now) {
+        // A token without an expiry would never expire: treat it as expired.
+        if (!is_int($payload['exp'] ?? null) || $payload['exp'] < $now) {
             return new WP_Error('jwt_expired', 'Token has expired', ['status' => 401]);
         }
 

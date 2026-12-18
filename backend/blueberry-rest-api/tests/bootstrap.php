@@ -87,6 +87,72 @@ if (!function_exists('current_time')) {
     }
 }
 
+// Transients live in $GLOBALS['transients'] (expiry ignored); tests reset it in setUp.
+if (!function_exists('get_transient')) {
+    function get_transient(string $name): mixed
+    {
+        return $GLOBALS['transients'][$name] ?? false;
+    }
+}
+
+if (!function_exists('set_transient')) {
+    function set_transient(string $name, mixed $value, int $expiration = 0): bool
+    {
+        $GLOBALS['transients'][$name] = $value;
+        return true;
+    }
+}
+
+if (!function_exists('delete_transient')) {
+    function delete_transient(string $name): bool
+    {
+        unset($GLOBALS['transients'][$name]);
+        return true;
+    }
+}
+
+// Every user id exists unless listed in $GLOBALS['deleted_users'].
+if (!function_exists('get_userdata')) {
+    function get_userdata(int $user_id): object|false
+    {
+        return in_array($user_id, $GLOBALS['deleted_users'] ?? [], true) ? false : (object) ['ID' => $user_id];
+    }
+}
+
+// The one valid login is alice / right-password.
+if (!function_exists('wp_authenticate')) {
+    function wp_authenticate(string $username, string $password): object
+    {
+        if ($username === 'alice' && $password === 'right-password') {
+            return (object) ['ID' => 7, 'user_login' => 'alice', 'display_name' => 'Alice', 'roles' => ['subscriber']];
+        }
+        return new WP_Error('incorrect_password', 'Wrong password');
+    }
+}
+
+if (!function_exists('wp_get_environment_type')) {
+    function wp_get_environment_type(): string
+    {
+        return $GLOBALS['wp_environment_type'] ?? 'production';
+    }
+}
+
+// Like WordPress: rejects loopback and private hosts.
+if (!function_exists('wp_http_validate_url')) {
+    function wp_http_validate_url(string $url): string|false
+    {
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        return in_array($host, ['localhost', '127.0.0.1', '10.0.0.5'], true) ? false : $url;
+    }
+}
+
+if (!function_exists('wp_get_upload_dir')) {
+    function wp_get_upload_dir(): array
+    {
+        return $GLOBALS['upload_dir'] ?? ['baseurl' => '', 'basedir' => ''];
+    }
+}
+
 if (!isset($GLOBALS['wpdb'])) {
     class WpdbStub
     {
@@ -195,6 +261,11 @@ if (!class_exists('WP_REST_Request')) {
         public function set_param(string $name, $value): void
         {
             $this->params[$name] = $value;
+        }
+
+        public function get_param(string $name): mixed
+        {
+            return $this->params[$name] ?? null;
         }
 
         public function get_params(): array
