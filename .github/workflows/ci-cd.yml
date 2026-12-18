@@ -96,11 +96,8 @@ jobs:
       - name: PHPUnit (groups — ${{ env.TEST_GROUPS }})
         id: unit
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          files="$(node scripts/test-groups.mjs "$TEST_GROUPS" --print=php | sed "s#^$PLUGIN_DIR/##" | tr '\n' ' ')"
-          if [[ -z "$files" ]]; then echo "No PHPUnit files in groups $TEST_GROUPS" | tee php-unit.ci.log; exit 0; fi
-          # $files unquoted on purpose: one argument per file (paths have no spaces).
-          (cd "$PLUGIN_DIR" && vendor/bin/phpunit --colors=never $files) | tee php-unit.ci.log
+        # The runner turns the files into one --filter (PHPUnit 9 runs only the first path it is given).
+        run: node scripts/test-groups.mjs "$TEST_GROUPS" --kind=php 2>&1 | tee php-unit.ci.log
 
       - name: Test groups (every test file in a group + runner tests)
         id: test-groups

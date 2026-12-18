@@ -1,7 +1,7 @@
 // Tests for the pure parts of scripts/test-groups.mjs. Run: node --test tests/ci/test-groups.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { globToRegExp, expandGroups, selectFiles, uncoveredFiles, deadPatterns, splitByRoot } from '../../scripts/test-groups.mjs';
+import { globToRegExp, expandGroups, selectFiles, uncoveredFiles, deadPatterns, splitByRoot, phpunitArgs } from '../../scripts/test-groups.mjs';
 
 const manifest = {
 	groups: {
@@ -50,4 +50,8 @@ test( 'splitByRoot: each file goes to its longest matching root, paths relative 
 		'plugins/a': [ 'tests/ZTest.php' ],
 	} );
 	assert.throws( () => splitByRoot( [ 'other/QTest.php' ], roots ), /No test root for other\/QTest.php/ );
+} );
+
+test( 'phpunitArgs: PHPUnit 9 runs only its first path argument, so the files become one --filter on their classes', () => {
+	assert.deepEqual( phpunitArgs( [ 'tests/AuthTest.php', 'tests/sub/OwnershipTest.php' ] ), [ '--filter', '/\\\\(AuthTest|OwnershipTest)::/' ] );
 } );

@@ -11,7 +11,7 @@
 // Plain Node >= 22, no dependencies. Tests: node --test tests/ci/test-groups.test.mjs
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
@@ -23,7 +23,7 @@ const KINDS = {
 		tests: [ 'backend/blueberry-rest-api/tests/*Test.php' ],
 		rootMarkers: [ 'backend/blueberry-rest-api/phpunit.xml' ],
 		// Plain PHPUnit with a fake ORM: runs on the host (composer install in the plugin folder first).
-		command: ( root, files ) => [ 'vendor/bin/phpunit', [ ...files ] ],
+		command: ( root, files ) => [ 'vendor/bin/phpunit', phpunitArgs( files ) ],
 	},
 	e2e: {
 		tests: [ 'e2e/tests/**/*.spec.ts' ],
@@ -32,6 +32,12 @@ const KINDS = {
 		command: ( root, files ) => [ 'npx', [ 'playwright', 'test', ...files ] ],
 	},
 };
+
+// PHPUnit 9 runs only the first path it is given, so select the files' test classes (file name = class name) by filter.
+export function phpunitArgs( files ) {
+	const classes = files.map( ( file ) => basename( file, '.php' ) );
+	return [ '--filter', `/\\\\(${ classes.join( '|' ) })::/` ];
+}
 
 // `*` = any characters inside one path segment, `**/` = any number of directories. Everything else is literal.
 export function globToRegExp( pattern ) {
