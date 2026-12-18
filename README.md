@@ -212,8 +212,11 @@ npm run test:groups -- timeline               # that group, PHPUnit + Playwright
 npm run test:groups -- timeline --kind=e2e    # only its Playwright specs (Flutter web build on localhost:8085)
 ```
 
-In CI, a manual run (Actions → CI/CD → Run workflow) takes `test_groups` (`all` or e.g. `auth,timeline`) for PHPUnit;
-the WordPress integration test always runs, and pushes, PRs and release tags always run everything.
+In CI, a push or PR picks its PHPUnit groups with a flag: `[test: auth]` or `[test: auth,timeline]` in the head commit
+message (push) or the PR title (PR); `[test: all]` or no flag runs all, and an unknown name fails the run with the list
+of valid names. Release tags always run everything. A manual run (Actions → CI/CD → Run workflow) takes `test_groups`
+(`all` or e.g. `auth,timeline`) instead. The 🧭 Test groups job (`scripts/ci/pick-groups.mjs`) decides and shows the
+groups and why in the run summary. The WordPress integration test always runs.
 
 ### 3.4 Pipeline script tests
 
