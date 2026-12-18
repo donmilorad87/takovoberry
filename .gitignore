@@ -9,3 +9,9 @@ release/
 release.tar.gz
 rsync.log
 *.ci.log
+.graphify/
+
+# Playwright (npm ci inside e2e/)
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
