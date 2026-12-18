@@ -654,7 +654,10 @@ final class PdfReportBuilder
             return $result;
         }
 
-        // Fallback for local dev SSL/self-signed certs.
+        // Local development only: self-signed certificates (this fetch does not block internal redirects).
+        if (!self::isLocalEnvironment()) {
+            return $result;
+        }
         $fallback = self::downloadWithHttp($safeUrl);
         if (!is_wp_error($fallback)) {
             return $fallback;
@@ -695,8 +698,10 @@ final class PdfReportBuilder
             $validatedResult = wp_http_validate_url($trimmed);
             if ($validatedResult !== false) {
                 $validated = $validatedResult;
+            } elseif (!self::isLocalEnvironment()) {
+                return '';
             } else {
-                // Allow same-host URLs in local/dev environments.
+                // Local development: the site itself runs on a loopback host.
                 $host = self::parseHost($trimmed);
                 $homeHost = function_exists('home_url') ? self::parseHost(home_url()) : '';
                 if ($host !== 'localhost' && $host !== '127.0.0.1' && $host !== $homeHost) {
@@ -716,6 +721,11 @@ final class PdfReportBuilder
         }
 
         return $validated;
+    }
+
+    private static function isLocalEnvironment(): bool
+    {
+        return in_array(wp_get_environment_type(), ['local', 'development'], true);
     }
 
     private static function parseHost(string $url): string
@@ -790,12 +800,18 @@ final class PdfReportBuilder
             return '';
         }
 
-        if (str_starts_with($url, $baseurl)) {
-            $relative = substr($url, strlen($baseurl));
-            return $basedir . $relative;
+        if (!str_starts_with($url, $baseurl)) {
+            return '';
         }
 
-        return '';
+        // realpath() resolves "../", so a URL cannot reach files outside the uploads folder.
+        $path = realpath($basedir . substr($url, strlen($baseurl)));
+        $root = realpath($basedir);
+        if ($path === false || $root === false || !str_starts_with($path, $root . DIRECTORY_SEPARATOR)) {
+            return '';
+        }
+
+        return $path;
     }
 
     private static function copyLocalFile(string $path): string|WP_Error

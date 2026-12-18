@@ -23,6 +23,11 @@ if ! grep -q "WP_HOME" "$WP_CONFIG"; then
   sed -i "/That's all, stop editing/i if (getenv('WP_HOME')) { define('WP_HOME', getenv('WP_HOME')); define('WP_SITEURL', getenv('WP_HOME')); }" "$WP_CONFIG"
 fi
 
+# Local stack: WordPress reports the "local" environment (the plugin then allows loopback image URLs).
+if ! grep -q "WP_ENVIRONMENT_TYPE" "$WP_CONFIG"; then
+  sed -i "/That's all, stop editing/i define('WP_ENVIRONMENT_TYPE', 'local');" "$WP_CONFIG"
+fi
+
 # Default administrator from WP_ADMIN_* (root .env). In the background: php-fpm must not wait for MySQL,
 # which may still be booting, so the check is retried for up to a minute.
 if [ -n "$WP_ADMIN_USER" ]; then
