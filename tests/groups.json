@@ -25,7 +25,8 @@
 			"description": "Plantations, visits, analyses, the timeline and its e-mails",
 			"php": [
 				"backend/blueberry-rest-api/tests/TimelineTest.php",
-				"backend/blueberry-rest-api/tests/PdfReportBuilderTest.php"
+				"backend/blueberry-rest-api/tests/PdfReportBuilderTest.php",
+				"backend/blueberry-rest-api/tests/EmailControllerTest.php"
 			],
 			"e2e": [
 				"e2e/tests/email-flow.spec.ts",

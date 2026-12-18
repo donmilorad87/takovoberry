@@ -8,50 +8,23 @@ use Blueberry\Models\Plantation;
 use Blueberry\Support\EmailTemplate;
 use Blueberry\Support\Localization;
 use Blueberry\Support\PdfReportBuilder;
+use Blueberry\Support\RateLimiter;
 use WP_Error;
 use WP_REST_Request;
 
 final class EmailController
 {
+    private const MAX_REPORTS_PER_HOUR = 20;
+
+    /** Swappable for tests, like TimelineController's models. */
+    public static string $plantationModel = Plantation::class;
+
     /**
      * Build a visits PDF and email it to the provided recipient.
      */
     public static function send_visits(WP_REST_Request $request): array|WP_Error
     {
-        $language = Localization::from_request($request);
-        // Pull payload from JSON or form params and validate recipient.
-        $data = self::data_from_request($request);
-        $to = self::normalize_email($data['to'] ?? '');
-        if ($to === '') {
-            return new WP_Error(
-                'invalid_email',
-                Localization::t($language, 'api.invalid_email'),
-                ['status' => 400]
-            );
-        }
-
-        // Authentication guard.
-        $user_id = Auth::user_id_from_request($request);
-        if (is_wp_error($user_id)) {
-            return $user_id;
-        }
-
-        // Resolve plantation metadata for the PDF header.
-        $meta = self::resolve_meta($data, $user_id, $language);
-        if (is_wp_error($meta)) {
-            return $meta;
-        }
-
-        $raw = $data['visits'] ?? [];
-        if (!is_array($raw) || empty($raw)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_visits'),
-                ['status' => 400]
-            );
-        }
-
-        $visits = self::map_items($raw, function (array $visit): array {
+        return self::send_report($request, 'visits', 'visits', static function (array $visit): array {
             return [
                 'id' => $visit['id'] ?? null,
                 'date' => sanitize_text_field((string) ($visit['date'] ?? '')),
@@ -61,244 +34,36 @@ final class EmailController
                 'todo' => PdfReportBuilder::normalizeTodos($visit['todo'] ?? $visit['todos'] ?? []),
             ];
         });
-        if (empty($visits)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_visits'),
-                ['status' => 400]
-            );
-        }
-
-        error_log('[Blueberry Email] visits:build start count=' . count($visits));
-        try {
-            $pdf = PdfReportBuilder::visits($visits, $meta);
-        } catch (\Throwable $error) {
-            error_log('[Blueberry Email] visits:build exception ' . $error->getMessage());
-            error_log($error->getTraceAsString());
-            return new WP_Error('pdf_generation_failed', $error->getMessage(), ['status' => 500]);
-        }
-        if (is_wp_error($pdf)) {
-            error_log('[Blueberry Email] visits:build error ' . $pdf->get_error_message());
-            return Localization::translate_error($pdf, $language);
-        }
-        $size = file_exists($pdf) ? filesize($pdf) : false;
-        error_log('[Blueberry Email] visits:build ok path=' . $pdf . ' size=' . ($size === false ? 'n/a' : $size));
-
-        [$subject, $name, $body] = self::email_fields($data, $language);
-        $sent = self::send_mail($to, $subject, $pdf, $name, $body, $language);
-        @unlink($pdf);
-
-        if (is_wp_error($sent)) {
-            return Localization::translate_error($sent, $language);
-        }
-        if (!$sent) {
-            return new WP_Error(
-                'email_failed',
-                Localization::t($language, 'api.email_failed'),
-                ['status' => 500]
-            );
-        }
-
-        return ['sent' => true];
     }
 
     public static function send_infrastructure(WP_REST_Request $request): array|WP_Error
     {
-        $language = Localization::from_request($request);
-        $data = self::data_from_request($request);
-        $to = self::normalize_email($data['to'] ?? '');
-        if ($to === '') {
-            return new WP_Error(
-                'invalid_email',
-                Localization::t($language, 'api.invalid_email'),
-                ['status' => 400]
-            );
-        }
-
-        $user_id = Auth::user_id_from_request($request);
-        if (is_wp_error($user_id)) {
-            return $user_id;
-        }
-
-        $meta = self::resolve_meta($data, $user_id, $language);
-        if (is_wp_error($meta)) {
-            return $meta;
-        }
-
-        $raw = $data['items'] ?? [];
-        if (!is_array($raw) || empty($raw)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_items'),
-                ['status' => 400]
-            );
-        }
-
-        $items = self::map_items($raw, function (array $item): array {
+        return self::send_report($request, 'infrastructure', 'items', static function (array $item): array {
             return [
                 'name' => sanitize_text_field((string) ($item['name'] ?? '')),
                 'quantity' => sanitize_text_field((string) ($item['quantity'] ?? '')),
                 'image' => esc_url_raw((string) ($item['image'] ?? '')),
             ];
         });
-        if (empty($items)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_items'),
-                ['status' => 400]
-            );
-        }
-
-        error_log('[Blueberry Email] infrastructure:build start count=' . count($items));
-        try {
-            $pdf = PdfReportBuilder::infrastructure($items, $meta);
-        } catch (\Throwable $error) {
-            error_log('[Blueberry Email] infrastructure:build exception ' . $error->getMessage());
-            error_log($error->getTraceAsString());
-            return new WP_Error('pdf_generation_failed', $error->getMessage(), ['status' => 500]);
-        }
-        if (is_wp_error($pdf)) {
-            error_log('[Blueberry Email] infrastructure:build error ' . $pdf->get_error_message());
-            return Localization::translate_error($pdf, $language);
-        }
-        $size = file_exists($pdf) ? filesize($pdf) : false;
-        error_log('[Blueberry Email] infrastructure:build ok path=' . $pdf . ' size=' . ($size === false ? 'n/a' : $size));
-
-        [$subject, $name, $body] = self::email_fields($data, $language);
-        $sent = self::send_mail($to, $subject, $pdf, $name, $body, $language);
-        @unlink($pdf);
-
-        if (is_wp_error($sent)) {
-            return Localization::translate_error($sent, $language);
-        }
-        if (!$sent) {
-            return new WP_Error(
-                'email_failed',
-                Localization::t($language, 'api.email_failed'),
-                ['status' => 500]
-            );
-        }
-
-        return ['sent' => true];
     }
 
     public static function send_analyses(WP_REST_Request $request): array|WP_Error
     {
-        $language = Localization::from_request($request);
-        $data = self::data_from_request($request);
-        $to = self::normalize_email($data['to'] ?? '');
-        if ($to === '') {
-            return new WP_Error(
-                'invalid_email',
-                Localization::t($language, 'api.invalid_email'),
-                ['status' => 400]
-            );
-        }
-
-        $user_id = Auth::user_id_from_request($request);
-        if (is_wp_error($user_id)) {
-            return $user_id;
-        }
-
-        $meta = self::resolve_meta($data, $user_id, $language);
-        if (is_wp_error($meta)) {
-            return $meta;
-        }
-
-        $raw = $data['analyses'] ?? [];
-        if (!is_array($raw) || empty($raw)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_analyses'),
-                ['status' => 400]
-            );
-        }
-
-        $analyses = self::map_items($raw, function (array $item): array {
+        return self::send_report($request, 'analyses', 'analyses', static function (array $item): array {
             return [
                 'type' => sanitize_text_field((string) ($item['type'] ?? '')),
                 'date' => sanitize_text_field((string) ($item['date'] ?? '')),
                 'url' => esc_url_raw((string) ($item['url'] ?? '')),
             ];
         });
-        if (empty($analyses)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_analyses'),
-                ['status' => 400]
-            );
-        }
-
-        error_log('[Blueberry Email] analyses:build start count=' . count($analyses));
-        try {
-            $pdf = PdfReportBuilder::analyses($analyses, $meta);
-        } catch (\Throwable $error) {
-            error_log('[Blueberry Email] analyses:build exception ' . $error->getMessage());
-            error_log($error->getTraceAsString());
-            return new WP_Error('pdf_generation_failed', $error->getMessage(), ['status' => 500]);
-        }
-        if (is_wp_error($pdf)) {
-            error_log('[Blueberry Email] analyses:build error ' . $pdf->get_error_message());
-            return Localization::translate_error($pdf, $language);
-        }
-        $size = file_exists($pdf) ? filesize($pdf) : false;
-        error_log('[Blueberry Email] analyses:build ok path=' . $pdf . ' size=' . ($size === false ? 'n/a' : $size));
-
-        [$subject, $name, $body] = self::email_fields($data, $language);
-        $sent = self::send_mail($to, $subject, $pdf, $name, $body, $language);
-        @unlink($pdf);
-
-        if (is_wp_error($sent)) {
-            return Localization::translate_error($sent, $language);
-        }
-        if (!$sent) {
-            return new WP_Error(
-                'email_failed',
-                Localization::t($language, 'api.email_failed'),
-                ['status' => 500]
-            );
-        }
-
-        return ['sent' => true];
     }
 
     public static function send_timeline(WP_REST_Request $request): array|WP_Error
     {
-        $language = Localization::from_request($request);
-        $data = self::data_from_request($request);
-        $to = self::normalize_email($data['to'] ?? '');
-        if ($to === '') {
-            return new WP_Error(
-                'invalid_email',
-                Localization::t($language, 'api.invalid_email'),
-                ['status' => 400]
-            );
-        }
-
-        $user_id = Auth::user_id_from_request($request);
-        if (is_wp_error($user_id)) {
-            return $user_id;
-        }
-
-        $meta = self::resolve_meta($data, $user_id, $language);
-        if (is_wp_error($meta)) {
-            return $meta;
-        }
-
-        $raw = $data['events'] ?? [];
-        if (!is_array($raw) || empty($raw)) {
-            return new WP_Error(
-                'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_events'),
-                ['status' => 400]
-            );
-        }
-
-        $events = self::map_items($raw, function (array $event): array {
-            $type = sanitize_text_field((string) ($event['type'] ?? ''));
+        return self::send_report($request, 'timeline', 'events', static function (array $event): array {
             $payload = is_array($event['payload'] ?? null) ? $event['payload'] : [];
             return [
-                'type' => $type,
+                'type' => sanitize_text_field((string) ($event['type'] ?? '')),
                 'date' => sanitize_text_field((string) ($event['date'] ?? '')),
                 'payload' => [
                     'phenophase' => sanitize_text_field((string) ($payload['phenophase'] ?? '')),
@@ -310,45 +75,93 @@ final class EmailController
                 'id' => $event['id'] ?? null,
             ];
         });
-        if (empty($events)) {
+    }
+
+    /**
+     * Shared flow of every report: validate, rate-limit, build the PDF with PdfReportBuilder::$report(), mail it.
+     */
+    private static function send_report(
+        WP_REST_Request $request,
+        string $report,
+        string $payload_key,
+        callable $mapper
+    ): array|WP_Error {
+        $language = Localization::from_request($request);
+        $data = self::data_from_request($request);
+        $to = self::normalize_email((string) ($data['to'] ?? ''));
+        if ($to === '') {
+            return new WP_Error('invalid_email', Localization::t($language, 'api.invalid_email'), ['status' => 400]);
+        }
+
+        $user_id = Auth::user_id_from_request($request);
+        if (is_wp_error($user_id)) {
+            return $user_id;
+        }
+
+        // Every call counts: the endpoint mails any address, so it must not become a spam relay.
+        $limit_key = 'email|' . $user_id;
+        if (RateLimiter::exceeded($limit_key, self::MAX_REPORTS_PER_HOUR)) {
+            return new WP_Error(
+                'too_many_requests',
+                Localization::t($language, 'api.too_many_requests'),
+                ['status' => 429]
+            );
+        }
+        RateLimiter::hit($limit_key, HOUR_IN_SECONDS);
+
+        $meta = self::resolve_meta($data, $user_id, $language);
+        if (is_wp_error($meta)) {
+            return $meta;
+        }
+
+        $raw = $data[$payload_key] ?? [];
+        $items = is_array($raw) ? self::map_items($raw, $mapper) : [];
+        if (empty($items)) {
             return new WP_Error(
                 'invalid_payload',
-                Localization::t($language, 'api.invalid_payload_events'),
+                Localization::t($language, 'api.invalid_payload_' . $payload_key),
                 ['status' => 400]
             );
         }
 
-        error_log('[Blueberry Email] timeline:build start count=' . count($events));
-        try {
-            $pdf = PdfReportBuilder::timeline($events, $meta);
-        } catch (\Throwable $error) {
-            error_log('[Blueberry Email] timeline:build exception ' . $error->getMessage());
-            error_log($error->getTraceAsString());
-            return new WP_Error('pdf_generation_failed', $error->getMessage(), ['status' => 500]);
-        }
+        $pdf = self::build_pdf($report, $items, $meta, $language);
         if (is_wp_error($pdf)) {
-            error_log('[Blueberry Email] timeline:build error ' . $pdf->get_error_message());
-            return Localization::translate_error($pdf, $language);
+            return $pdf;
         }
-        $size = file_exists($pdf) ? filesize($pdf) : false;
-        error_log('[Blueberry Email] timeline:build ok path=' . $pdf . ' size=' . ($size === false ? 'n/a' : $size));
 
         [$subject, $name, $body] = self::email_fields($data, $language);
         $sent = self::send_mail($to, $subject, $pdf, $name, $body, $language);
-        @unlink($pdf);
+        if (!unlink($pdf)) {
+            error_log('[Blueberry Email] could not delete temporary PDF ' . $pdf);
+        }
 
         if (is_wp_error($sent)) {
             return Localization::translate_error($sent, $language);
         }
         if (!$sent) {
-            return new WP_Error(
-                'email_failed',
-                Localization::t($language, 'api.email_failed'),
-                ['status' => 500]
-            );
+            return new WP_Error('email_failed', Localization::t($language, 'api.email_failed'), ['status' => 500]);
         }
 
         return ['sent' => true];
+    }
+
+    private static function build_pdf(string $report, array $items, array $meta, string $language): string|WP_Error
+    {
+        error_log('[Blueberry Email] ' . $report . ':build start count=' . count($items));
+        try {
+            $pdf = call_user_func([PdfReportBuilder::class, $report], $items, $meta);
+        } catch (\Throwable $error) {
+            // Logged in full; the client gets no internal details.
+            error_log('[Blueberry Email] ' . $report . ':build exception ' . $error->getMessage());
+            error_log($error->getTraceAsString());
+            return new WP_Error('pdf_generation_failed', Localization::t($language, 'api.pdf_generation_failed'), ['status' => 500]);
+        }
+        if (is_wp_error($pdf)) {
+            error_log('[Blueberry Email] ' . $report . ':build error ' . $pdf->get_error_message());
+            return Localization::translate_error($pdf, $language);
+        }
+
+        return $pdf;
     }
 
     private static function data_from_request(WP_REST_Request $request): array
@@ -375,7 +188,7 @@ final class EmailController
         $plantation_name = sanitize_text_field((string) ($data['plantation_name'] ?? ''));
 
         if ($plantation_id > 0) {
-            $plantation = Plantation::query()
+            $plantation = self::$plantationModel::query()
                 ->where('id', $plantation_id)
                 ->where('wp_user', $user_id)
                 ->first();
