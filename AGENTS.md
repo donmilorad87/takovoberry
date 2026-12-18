@@ -21,7 +21,7 @@ These commands are expected once the stack is in place:
 - `vendor/bin/phpunit`: run backend tests (if configured).
 
 ## Coding Style & Naming Conventions
-- PHP: PSR-12 style, `PascalCase` classes, `snake_case` DB columns, REST routes in `kebab-case` under `/blueberry/v1`.
+- PHP: WordPress Coding Standards (tabs; `phpcs.xml.dist`) and PHPStan level 3 (`phpstan.neon.dist`) in the plugin; `npm run lint` runs both. `PascalCase` classes (PSR-4 files), `snake_case` DB columns, REST routes in `kebab-case` under `/blueberry/v1`.
 - Dart: `dart format .` for formatting, `snake_case.dart` filenames, `lowerCamelCase` for fields/methods.
 - Prefer explicit naming for models and controllers (e.g., `PlantationController`, `VisitModel`).
 
